@@ -230,6 +230,12 @@ static void controller_sdl_read(OSContPad *pad) {
 
     pad->button |= buttons_down;
 
+    // The teaching interface uses the D-pad independently of the analog sticks.
+    if (joy_buttons[SDL_CONTROLLER_BUTTON_DPAD_LEFT]) pad->button |= L_JPAD;
+    if (joy_buttons[SDL_CONTROLLER_BUTTON_DPAD_RIGHT]) pad->button |= R_JPAD;
+    if (joy_buttons[SDL_CONTROLLER_BUTTON_DPAD_UP]) pad->button |= U_JPAD;
+    if (joy_buttons[SDL_CONTROLLER_BUTTON_DPAD_DOWN]) pad->button |= D_JPAD;
+
     const u32 xstick = buttons_down & STICK_XMASK;
     const u32 ystick = buttons_down & STICK_YMASK;
     if (xstick == STICK_LEFT)

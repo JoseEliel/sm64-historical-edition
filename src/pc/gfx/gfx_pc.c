@@ -6,10 +6,8 @@
 #include <stdbool.h>
 #include <assert.h>
 
-#ifdef EXTERNAL_DATA
 #define STB_IMAGE_IMPLEMENTATION
 #include <stb/stb_image.h>
-#endif
 
 #ifndef _LANGUAGE_C
 #define _LANGUAGE_C
@@ -27,6 +25,7 @@
 #include "../platform.h"
 #include "../configfile.h"
 #include "../fs/fs.h"
+#include "menu/historical_menu.h"
 
 #define SUPPORT_CHECK(x) assert(x)
 
@@ -1780,6 +1779,92 @@ void gfx_start_frame(void) {
     gfx_current_dimensions.aspect_ratio = (float)gfx_current_dimensions.width / (float)gfx_current_dimensions.height;
 }
 
+// Teaching pages bypass the N64's 320x240 text renderer. One reusable texture
+// keeps page changes cheap without retaining the entire lesson in GPU memory.
+static void gfx_draw_historical_overlay(void) {
+    static const char *last_name;
+    static uint32_t texture;
+    static bool allocated, valid;
+    const char *name = historical_get_texture();
+    if (!name || !gfx_current_dimensions.width) return;
+
+    int width = 0, height = 0;
+    unsigned char *pixels = NULL;
+    if (name != last_name) {
+        char path[SYS_MAX_PATH];
+        const char *base = sys_exe_path();
+        const char *formats[] = { "%s/session/%s", "%s/../Resources/session/%s",
+                                  "%s/../../session/rendered/%s" };
+        for (unsigned i = 0; i < sizeof(formats) / sizeof(formats[0]) && !pixels; i++) {
+            snprintf(path, sizeof(path), formats[i], base, name);
+            pixels = stbi_load(path, &width, &height, NULL, 4);
+        }
+        if (!pixels) {
+            snprintf(path, sizeof(path), "session/rendered/%s", name);
+            pixels = stbi_load(path, &width, &height, NULL, 4);
+        }
+        valid = pixels != NULL;
+        last_name = name;
+        if (!valid) fprintf(stderr, "Missing historical slide: %s\n", name);
+    }
+    if (!valid) return;
+
+    const struct RenderingState saved = rendering_state;
+    const uint32_t shader_id = SHADER_OPT_ALPHA | (SHADER_TEXEL0 << 9) | (SHADER_TEXEL0 << 21);
+    gfx_rapi->unload_shader(saved.shader_program);
+    struct ShaderProgram *program = gfx_rapi->lookup_shader(shader_id);
+    if (program) gfx_rapi->load_shader(program);
+    else program = gfx_rapi->create_and_load_new_shader(shader_id);
+
+    if (!allocated) {
+        texture = gfx_rapi->new_texture();
+        allocated = true;
+    }
+    gfx_rapi->select_texture(0, texture);
+    if (pixels) {
+        gfx_rapi->upload_texture(pixels, width, height);
+        stbi_image_free(pixels);
+    }
+    gfx_rapi->set_sampler_parameters(0, true, G_TX_CLAMP, G_TX_CLAMP);
+    gfx_rapi->set_depth_test(false);
+    gfx_rapi->set_depth_mask(false);
+    gfx_rapi->set_zmode_decal(false);
+    gfx_rapi->set_use_alpha(true);
+    gfx_rapi->set_viewport(0, 0, gfx_current_dimensions.width, gfx_current_dimensions.height);
+    gfx_rapi->set_scissor(0, 0, gfx_current_dimensions.width, gfx_current_dimensions.height);
+
+    float left = -1, right = 1, bottom = -1, top = 1;
+    float u0 = 0, u1 = 1, v0 = 0, v1 = 1;
+    float aspect = gfx_current_dimensions.aspect_ratio / (16.0f / 9.0f);
+    if (strncmp(name, "play-", 5) == 0) {
+        // Keep the control strip against the bottom edge at any window shape.
+        if (aspect > 1) { left /= aspect; right /= aspect; }
+        else top = -1 + 2 * aspect;
+    } else {
+        // Extend the solid page background into letterboxing, without stretching text.
+        if (aspect > 1) { u0 = (1 - aspect) / 2; u1 = 1 - u0; }
+        else { v0 = (1 - 1 / aspect) / 2; v1 = 1 - v0; }
+    }
+    float vertices[] = {
+        left, bottom, 0, 1, u0, v1,  right, bottom, 0, 1, u1, v1,  right, top, 0, 1, u1, v0,
+        left, bottom, 0, 1, u0, v1,  right, top, 0, 1, u1, v0,     left, top, 0, 1, u0, v0,
+    };
+    gfx_rapi->draw_triangles(vertices, sizeof(vertices) / sizeof(float), 2);
+
+    // Restore the real backend state as well as leaving the engine's cache intact.
+    for (int i = 0; i < 2; i++) {
+        if (saved.textures[i]) gfx_rapi->select_texture(i, saved.textures[i]->texture_id);
+    }
+    gfx_rapi->unload_shader(program);
+    if (saved.shader_program) gfx_rapi->load_shader(saved.shader_program);
+    gfx_rapi->set_depth_test(saved.depth_test);
+    gfx_rapi->set_depth_mask(saved.depth_mask);
+    gfx_rapi->set_zmode_decal(saved.decal_mode);
+    gfx_rapi->set_use_alpha(saved.alpha_blend);
+    gfx_rapi->set_viewport(saved.viewport.x, saved.viewport.y, saved.viewport.width, saved.viewport.height);
+    gfx_rapi->set_scissor(saved.scissor.x, saved.scissor.y, saved.scissor.width, saved.scissor.height);
+}
+
 void gfx_run(Gfx *commands) {
     gfx_sp_reset();
     
@@ -1795,6 +1880,7 @@ void gfx_run(Gfx *commands) {
     gfx_rapi->start_frame();
     gfx_run_dl(commands);
     gfx_flush();
+    gfx_draw_historical_overlay();
     double t1 = gfx_wapi->get_time();
     //printf("Process %f %f\n", t1, t1 - t0);
     gfx_rapi->end_frame();

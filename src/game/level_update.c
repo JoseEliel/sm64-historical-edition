@@ -971,7 +971,8 @@ s32 play_mode_normal(void) {
     if (gHistoricalMode
         && (gPlayer1Controller->buttonPressed & START_BUTTON)
         && (gPlayer1Controller->buttonDown & (L_TRIG | R_TRIG)) == (L_TRIG | R_TRIG)) {
-        fade_into_special_warp(-2, 0);
+        historical_open_menu();
+        return 0;
     } else if (gHistoricalMode && gCurrLevelNum == LEVEL_UNKNOWN_2
                && (gPlayer1Controller->buttonPressed & B_BUTTON)
                && (gPlayer1Controller->buttonDown & L_TRIG)
@@ -1155,6 +1156,15 @@ static s32 play_mode_unused(void) {
 s32 update_level(void) {
     s32 changeLevel;
 
+    if (sCurrPlayMode == PLAY_MODE_NORMAL) {
+        s32 lessonResult = historical_update_scene();
+        if (lessonResult > 0) {
+            sWarpDest.type = WARP_TYPE_NOT_WARPING;
+            sDelayedWarpOp = WARP_OP_NONE;
+        }
+        if (lessonResult >= 0) return lessonResult;
+    }
+
     switch (sCurrPlayMode) {
         case PLAY_MODE_NORMAL:
             changeLevel = play_mode_normal();
@@ -1183,6 +1193,8 @@ s32 update_level(void) {
 
 s32 init_level(void) {
     s32 val4 = 0;
+
+    historical_level_ready();
 
     set_play_mode(PLAY_MODE_NORMAL);
 

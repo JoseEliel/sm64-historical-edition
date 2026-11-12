@@ -1,10 +1,12 @@
 # Super Mario 64: Historical Edition
 
-An integrated playable lecture about the invention of movement and camera design in 3D games. This fork turns Super Mario 64 into a chapter-based historical session: each chapter introduces an idea, then launches directly into a playable scene that demonstrates it.
+An integrated historical game session about movement, viewpoint and space in 3D games. Nine chapters combine brief explanations, shared play, controller passing and discussion across two 45-minute blocks.
 
-The first prototype includes nine chapter cards covering the 3D problem, tank controls, analog movement, Lakitu's camera, the movement garden, spatial teaching, camera limits, and the design legacy that followed. Press left or right to move between chapters, A to play the selected scene, or Start to enter the original game. During a historical scene, press L + R + Start to return to the chapter interface.
+The session has 18 pages covering earlier PC, Saturn and PlayStation approaches, tank controls, analog movement, Lakitu's camera, the recovered development map, spatial teaching, camera limits and later developments. Translucent panels sit inside the actual game scene, with colourful Mario headings and readable Atkinson Hyperlegible Next body text at Retina resolution. A reveals the playable scene underneath; returning to the lesson keeps Mario's position. Changing to a page that uses a different level loads that scene behind the text. Speaking notes, observation cues, transitions and source links are kept separately in [the presenter guide](session/Presenter%20Guide.html). The app only shows student-facing pages and the game.
 
-The **Prototyping** chapter now contains the recovered **Athletic test map**, adapted from the community preservation port. Hold L and press B in that scene to reset Mario and the camera. See [the map notes](levels/athletic/README.md) for provenance, adaptations and the distinction between recovered map data and the release-game engine used to play it. Other planned control experiments are not yet implemented.
+Use left/right for pages, up/down for chapters, **A** to play, and **Start** for the original game. During play, **L + R + Start** returns to the same page. Both the D-pad and C controls navigate. Default keyboard equivalents: arrows, **L** for A, **Space** for Start and both **Shift** keys for L/R.
+
+The **Making the movement** chapter contains the recovered **Athletic test map**, adapted from the community preservation port. Hold L and press B in that scene to reset Mario and the camera. See [the map notes](levels/athletic/README.md) for provenance, adaptations and the distinction between recovered map data and the release-game engine used to play it. The tank-control comparison uses discussion and a physical demonstration; an alternate movement mode is not yet implemented.
 
 ## Build the Mac app
 
@@ -14,7 +16,7 @@ Place a legally obtained US ROM named `baserom.us.z64` in this folder. It is int
 ./scripts/build_historical_edition.sh
 ```
 
-On the first build, the script also retrieves and verifies the pinned Athletic map assets. They remain local and are not uploaded to GitHub.
+The build needs Python 3 with Pillow in addition to the upstream Mac dependencies. On the first build, the script retrieves and verifies the pinned Athletic map assets. It extracts the ROM assets, renders the editable lesson, compiles and packages the app. Recovered assets and rendered slides containing ROM glyphs remain local and are not uploaded to GitHub. The Atkinson fonts are distributed under the included SIL Open Font License.
 
 By default, the finished app appears at:
 
@@ -28,14 +30,19 @@ The app bundle contains its SDL and graphics libraries, so it can be launched di
 
 ## Project layout
 
-- `src/menu/historical_menu.c` contains the chapter sequence, captions, scene mappings, and facilitator controls.
+- `session/lesson.json` contains the editable narrative, scene mappings, timings, sources and speaking notes.
+- `scripts/render_historical_slides.py` generates the page images, separate presenter guide and navigation metadata.
+- `src/menu/historical_menu.c` handles page/chapter navigation and scene launches.
+- `src/pc/gfx/gfx_pc.c` draws the teaching pages above the game at window resolution.
 - `scripts/build_historical_edition.sh` compiles and packages the complete Mac app.
 - `scripts/build_app_bundle.sh` collects and signs the runtime libraries, including SDL3.
 - `macos/Info.plist` defines the native Mac application bundle.
 
-## Research and teaching roadmap
+## Scope and validation
 
-The current build is the playable vertical slice. The next stage adds the researched visual essay: primary-source quotations, historical images and video references, exact scene staging, and facilitator notes for the two-screen teaching setup.
+The sequence follows the informal historical-session proposal: before, development process, shared observation and what followed. Explanations are brief enough to leave most of the session for play and discussion. Historical screenshots/video and an in-game tank-control experiment are future additions. The recovered map is not identified as the particular early room described in the interviews.
+
+For silent development launches, set `SDL_AUDIODRIVER=dummy` and use a temporary `--savepath` so testing does not alter the course saves. The slide renderer checks text bounds; the Mac app is also checked visually for navigation, scene entry, gameplay rendering and return to the selected page.
 
 ## Upstream
 

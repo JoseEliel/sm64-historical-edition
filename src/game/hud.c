@@ -15,6 +15,7 @@
 #include "save_file.h"
 #include "print.h"
 #include "pc/configfile.h"
+#include "menu/historical_menu.h"
 
 /* @file hud.c
  * This file implements HUD rendering and power meter animations.
@@ -421,6 +422,7 @@ void render_hud_camera_status(void) {
  * excluding the cannon reticle which detects a camera preset for it.
  */
 void render_hud(void) {
+    if (historical_is_presenting()) return;
     s16 hudDisplayFlags;
 #ifdef VERSION_EU
     Mtx *mtx;
