@@ -6,6 +6,7 @@
 #include "dialog_ids.h"
 #include "audio/external.h"
 #include "level_update.h"
+#include "menu/historical_menu.h"
 #include "game_init.h"
 #include "level_update.h"
 #include "main.h"
@@ -961,6 +962,12 @@ void basic_update(UNUSED s16 *arg) {
 int gPressedStart = 0;
 
 s32 play_mode_normal(void) {
+    if (gHistoricalMode
+        && (gPlayer1Controller->buttonPressed & START_BUTTON)
+        && (gPlayer1Controller->buttonDown & (L_TRIG | R_TRIG)) == (L_TRIG | R_TRIG)) {
+        fade_into_special_warp(-2, 0);
+    }
+
     if (gCurrDemoInput != NULL) {
         print_intro_text();
         if (gPlayer1Controller->buttonPressed & END_DEMO) {
@@ -1311,7 +1318,7 @@ s32 lvl_set_current_level(UNUSED s16 arg0, s32 levelNum) {
         return 0;
     }
 
-    if (gDebugLevelSelect != 0 && gShowProfiler == 0) {
+    if ((gDebugLevelSelect != 0 && gShowProfiler == 0) || gHistoricalMode) {
         return 0;
     }
 

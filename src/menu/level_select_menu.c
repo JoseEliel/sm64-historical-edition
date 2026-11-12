@@ -11,6 +11,7 @@
 #include "game/save_file.h"
 #include "game/sound_init.h"
 #include "level_table.h"
+#include "menu/historical_menu.h"
 #include "seq_ids.h"
 #include "sm64.h"
 
@@ -159,24 +160,13 @@ s16 level_select_input_loop(void) {
 
 
 int intro_default(void) {
-    s32 sp1C = 0;
-
 #ifndef VERSION_JP
     if (D_U_801A7C34 == 1) {
         play_sound(SOUND_MARIO_HELLO, gDefaultSoundArgs);
         D_U_801A7C34 = 0;
     }
 #endif
-    print_intro_text();
-
-    if (gPlayer1Controller->buttonPressed & START_BUTTON) {
-        play_sound(SOUND_MENU_STAR_SOUND, gDefaultSoundArgs);
-        sp1C = 100 + gDebugLevelSelect;
-#ifndef VERSION_JP        
-        D_U_801A7C34 = 1;
-#endif
-    }
-    return run_press_start_demo_timer(sp1C);
+    return historical_intro_update();
 }
 
 int intro_game_over(void) {

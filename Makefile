@@ -116,9 +116,9 @@ ifeq ($(HOST_OS),Darwin)
   ifeq ($(shell which brew >/dev/null 2>&1 && echo y),y)
 	PLATFORM := $(shell uname -m)
 	OSX_GCC_VER = $(shell find `brew --prefix`/bin/gcc* | grep -oE '[[:digit:]]+' | sort -n | uniq | tail -1)
-	CC := gcc-$(OSX_GCC_VER)
-	CXX := g++-$(OSX_GCC_VER)
-	CPP := cpp-$(OSX_GCC_VER) -P
+	CC := gcc-15
+	CXX := g++-15
+	CPP := cpp-15 -P
 	PLATFORM_CFLAGS := -I $(shell brew --prefix)/include
 	PLATFORM_LDFLAGS := -L $(shell brew --prefix)/lib
   # Using MacPorts?

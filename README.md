@@ -1,5 +1,48 @@
+# Super Mario 64: Historical Edition
+
+An integrated playable lecture about the invention of movement and camera design in 3D games. This fork turns Super Mario 64 into a chapter-based historical session: each chapter introduces an idea, then launches directly into a playable scene that demonstrates it.
+
+The first prototype includes nine chapter cards covering the 3D problem, tank controls, analog movement, Lakitu's camera, the movement garden, spatial teaching, camera limits, and the design legacy that followed. Press left or right to move between chapters, A to play the selected scene, or Start to enter the original game. During a historical scene, press L + R + Start to return to the chapter interface.
+
+## Build the Mac app
+
+Place a legally obtained US ROM named `baserom.us.z64` in this folder. It is intentionally ignored by Git and must never be uploaded.
+
+```sh
+./scripts/build_historical_edition.sh
+```
+
+By default, the finished app appears at:
+
+```text
+dist/Super Mario 64 Historical Edition.app
+```
+
+For the course copy, the finished app is published one level above the source folder, directly inside the `Mario 64` folder for easy access.
+
+The app bundle contains its SDL and graphics libraries, so it can be launched directly from Finder on this Mac.
+
+## Project layout
+
+- `src/menu/historical_menu.c` contains the chapter sequence, captions, scene mappings, and facilitator controls.
+- `scripts/build_historical_edition.sh` compiles and packages the complete Mac app.
+- `scripts/build_app_bundle.sh` collects and signs the runtime libraries, including SDL3.
+- `macos/Info.plist` defines the native Mac application bundle.
+
+## Research and teaching roadmap
+
+The current build is the playable vertical slice. The next stage adds the researched visual essay: primary-source quotations, historical images and video references, exact scene staging, and facilitator notes for the two-screen teaching setup.
+
+## Upstream
+
+Based on [sm64ex](https://github.com/sm64pc/sm64ex), itself a fork of [sm64-port/sm64-port](https://github.com/sm64-port/sm64-port).
+
+The upstream project notes and features follow below.
+
+---
+
 # sm64ex
-Fork of [sm64-port/sm64-port](https://github.com/sm64-port/sm64-port) with additional features. 
+Fork of [sm64-port/sm64-port](https://github.com/sm64-port/sm64-port) with additional features.
 
 Feel free to report bugs and contribute, but remember, there must be **no upload of any copyrighted asset**. 
 Run `./extract_assets.py --clean && make clean` or `make distclean` to remove ROM-originated content.

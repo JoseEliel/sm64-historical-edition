@@ -18,6 +18,7 @@
 #include "area.h"
 #include "rendering_graph_node.h"
 #include "level_update.h"
+#include "menu/historical_menu.h"
 #include "engine/geo_layout.h"
 #include "save_file.h"
 #include "level_table.h"
@@ -379,6 +380,7 @@ void render_game(void) {
         render_hud();
 
         gDPSetScissor(gDisplayListHead++, G_SC_NON_INTERLACE, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+        historical_render_overlay();
         render_text_labels();
         do_cutscene_handler();
         print_displaying_credits_entry();
