@@ -3,7 +3,6 @@
 #include "audio/external.h"
 #include "game/area.h"
 #include "game/game_init.h"
-#include "game/ingame_menu.h"
 #include "game/main.h"
 #include "game/print.h"
 #include "level_table.h"
@@ -17,6 +16,7 @@ struct HistoricalChapter {
     const char *line1;
     const char *line2;
     const char *line3;
+    const char *page;
     s16 level;
 };
 
@@ -27,6 +27,7 @@ static const struct HistoricalChapter sHistoricalChapters[] = {
         "THE INVENTION OF 3D MOVEMENT",
         "A PLAYABLE HISTORY OF BODY",
         "SPACE AND CAMERA",
+        "01  OF 09",
         LEVEL_CASTLE_GROUNDS,
     },
     {
@@ -35,6 +36,7 @@ static const struct HistoricalChapter sHistoricalChapters[] = {
         "A FLAT CONTROLLER MET A DEEP WORLD",
         "WHERE IS FORWARD WHEN THE VIEW MOVES",
         "DESIGNERS NEEDED A NEW GRAMMAR",
+        "02  OF 09",
         LEVEL_CASTLE_GROUNDS,
     },
     {
@@ -43,6 +45,7 @@ static const struct HistoricalChapter sHistoricalChapters[] = {
         "TURN THE BODY THEN MOVE FORWARD",
         "RELIABLE BUT DELIBERATELY INDIRECT",
         "THE PLAYER STEERS AN OBJECT",
+        "03  OF 09",
         LEVEL_BITDW,
     },
     {
@@ -51,6 +54,7 @@ static const struct HistoricalChapter sHistoricalChapters[] = {
         "THE STICK SETS DIRECTION AND SPEED",
         "MARIO TURNS WITH WEIGHT AND MOMENTUM",
         "MOVEMENT ITSELF BECOMES THE TOY",
+        "04  OF 09",
         LEVEL_BOB,
     },
     {
@@ -59,6 +63,7 @@ static const struct HistoricalChapter sHistoricalChapters[] = {
         "THE VIEW IS GIVEN A BODY AND A ROLE",
         "CAMERA RULES BECOME LEGIBLE",
         "SEEING THE WORLD BECOMES PLAY",
+        "05  OF 09",
         LEVEL_CASTLE_GROUNDS,
     },
     {
@@ -67,6 +72,7 @@ static const struct HistoricalChapter sHistoricalChapters[] = {
         "RUN JUMP CLIMB SWIM AND TURN",
         "SMALL TESTS REFINED MARIO FIRST",
         "LEVELS GREW AROUND HIS ABILITIES",
+        "06  OF 09",
         LEVEL_BOB,
     },
     {
@@ -75,6 +81,7 @@ static const struct HistoricalChapter sHistoricalChapters[] = {
         "HEIGHT PATHS AND DISTANCE STAY VISIBLE",
         "THE WORLD QUIETLY TEACHES ORIENTATION",
         "TRY THE MOUNTAIN AS A CAMERA TEST",
+        "07  OF 09",
         LEVEL_WF,
     },
     {
@@ -83,6 +90,7 @@ static const struct HistoricalChapter sHistoricalChapters[] = {
         "FREE MOVEMENT MEETS WALLS AND DEPTH",
         "THE CAMERA NEGOTIATES NOT OBEYS",
         "NOTICE EVERY CORRECTION IT MAKES",
+        "08  OF 09",
         LEVEL_JRB,
     },
     {
@@ -91,6 +99,7 @@ static const struct HistoricalChapter sHistoricalChapters[] = {
         "CHARACTER RELATIVE MOVEMENT SPREAD",
         "CAMERAS BECAME A DESIGN DISCIPLINE",
         "PLAY THIS AS EVIDENCE NOT NOSTALGIA",
+        "09  OF 09",
         LEVEL_BOWSER_1,
     },
 };
@@ -101,6 +110,7 @@ static const struct HistoricalChapter sHistoricalChapters[] = {
 s8 gHistoricalMode = FALSE;
 static s8 sHistoricalChapter = 0;
 static s16 sOverlayTimer = 0;
+static s8 sHistoricalMenuVisible = FALSE;
 
 static void historical_change_chapter(s32 direction) {
     sHistoricalChapter += direction;
@@ -117,6 +127,8 @@ static void historical_change_chapter(s32 direction) {
 s32 historical_intro_update(void) {
     const struct HistoricalChapter *chapter;
 
+    sHistoricalMenuVisible = TRUE;
+
     if (gPlayer1Controller->buttonPressed & (L_JPAD | L_CBUTTONS)) {
         historical_change_chapter(-1);
     }
@@ -126,19 +138,20 @@ s32 historical_intro_update(void) {
 
     chapter = &sHistoricalChapters[sHistoricalChapter];
 
-    shade_screen();
-    print_text(22, 210, chapter->eyebrow);
-    print_text(22, 180, chapter->title);
-    print_text(22, 145, chapter->line1);
-    print_text(22, 125, chapter->line2);
-    print_text(22, 105, chapter->line3);
-    print_text_fmt_int(22, 72, "CHAPTER %d OF 9", sHistoricalChapter + 1);
-    print_text(22, 42, "LEFT RIGHT  EXPLORE");
-    print_text(22, 24, "A  PLAY SCENE");
-    print_text(174, 24, "START  ORIGINAL GAME");
+    print_plain_text_backdrop();
+    print_plain_text(18, 216, chapter->eyebrow);
+    print_plain_text(262, 216, chapter->page);
+    print_plain_text(18, 184, chapter->title);
+    print_plain_text(18, 146, chapter->line1);
+    print_plain_text(18, 128, chapter->line2);
+    print_plain_text(18, 110, chapter->line3);
+    print_plain_text(18, 52, "LEFT RIGHT  CHAPTERS");
+    print_plain_text(18, 26, "A  PLAY THIS SCENE");
+    print_plain_text(184, 26, "START  ORIGINAL GAME");
 
     if (gPlayer1Controller->buttonPressed & A_BUTTON) {
         play_sound(SOUND_MENU_STAR_SOUND, gDefaultSoundArgs);
+        sHistoricalMenuVisible = FALSE;
         gHistoricalMode = TRUE;
         gDebugLevelSelect = FALSE;
         gCurrSaveFileNum = 4;
@@ -149,6 +162,7 @@ s32 historical_intro_update(void) {
 
     if (gPlayer1Controller->buttonPressed & START_BUTTON) {
         play_sound(SOUND_MENU_STAR_SOUND, gDefaultSoundArgs);
+        sHistoricalMenuVisible = FALSE;
         gHistoricalMode = FALSE;
         return 100;
     }
@@ -159,6 +173,10 @@ s32 historical_intro_update(void) {
 void historical_render_overlay(void) {
     const struct HistoricalChapter *chapter;
 
+    if (sHistoricalMenuVisible) {
+        return;
+    }
+
     if (!gHistoricalMode || gCurrLevelNum < LEVEL_MIN) {
         return;
     }
@@ -166,10 +184,12 @@ void historical_render_overlay(void) {
     chapter = &sHistoricalChapters[sHistoricalChapter];
 
     if (sOverlayTimer > 0) {
-        print_text(18, 212, chapter->title);
-        print_text(18, 194, chapter->line1);
+        // Keep the chapter caption clear of Mario's life counter and the
+        // star HUD while leaving the play space visually open.
+        print_plain_text(12, 184, chapter->title);
+        print_plain_text(12, 168, chapter->line1);
         sOverlayTimer--;
     }
 
-    print_text(18, 14, "L PLUS R PLUS START  RETURN TO CHAPTERS");
+    print_plain_text(12, 14, "L R START  RETURN TO CHAPTERS");
 }

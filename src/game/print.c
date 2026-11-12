@@ -3,6 +3,7 @@
 
 #include "config.h"
 #include "game_init.h"
+#include "ingame_menu.h"
 #include "memory.h"
 #include "print.h"
 #include "segment2.h"
@@ -25,6 +26,51 @@ struct TextLabel {
  */
 struct TextLabel *sTextLabels[256];
 s16 sTextLabelsCount = 0;
+
+#define PLAIN_TEXT_LABEL_MAX 32
+#define PLAIN_TEXT_LENGTH_MAX 64
+
+struct PlainTextLabel {
+    s16 x;
+    s16 y;
+    u8 buffer[PLAIN_TEXT_LENGTH_MAX];
+};
+
+static struct PlainTextLabel sPlainTextLabels[PLAIN_TEXT_LABEL_MAX];
+static s16 sPlainTextLabelsCount = 0;
+static s8 sPlainTextBackdrop = FALSE;
+
+void print_plain_text(s32 x, s32 y, const char *str) {
+    struct PlainTextLabel *label;
+    s32 sourceIndex = 0;
+    s32 outputIndex = 0;
+    char character;
+
+    if (sPlainTextLabelsCount >= PLAIN_TEXT_LABEL_MAX) {
+        return;
+    }
+
+    label = &sPlainTextLabels[sPlainTextLabelsCount++];
+    label->x = x;
+    label->y = y;
+
+    while ((character = str[sourceIndex++]) != '\0' && outputIndex < PLAIN_TEXT_LENGTH_MAX - 1) {
+        if ((character >= 'A' && character <= 'Z')
+            || (character >= '0' && character <= '9')) {
+            label->buffer[outputIndex++] = ASCII_TO_DIALOG(character);
+        } else if (character == ' ') {
+            label->buffer[outputIndex++] = DIALOG_CHAR_SPACE;
+        } else if (character == '.') {
+            label->buffer[outputIndex++] = DIALOG_CHAR_PERIOD;
+        }
+    }
+
+    label->buffer[outputIndex] = DIALOG_CHAR_TERMINATOR;
+}
+
+void print_plain_text_backdrop(void) {
+    sPlainTextBackdrop = TRUE;
+}
 
 /**
  * Returns n to the exponent power, only for non-negative powers.
@@ -385,7 +431,7 @@ void render_text_labels(void) {
     s8 glyphIndex;
     Mtx *mtx;
 
-    if (sTextLabelsCount == 0) {
+    if (sTextLabelsCount == 0 && sPlainTextLabelsCount == 0) {
         return;
     }
 
@@ -393,43 +439,68 @@ void render_text_labels(void) {
 
     if (mtx == NULL) {
         sTextLabelsCount = 0;
+        sPlainTextLabelsCount = 0;
+        sPlainTextBackdrop = FALSE;
         return;
     }
 
+    // The dialog font renderer builds each glyph from model-view translations.
+    // Reset that matrix before installing the orthographic projection; the
+    // original colorful HUD font does not need this, which hid the omission.
+    create_dl_identity_matrix();
     guOrtho(mtx, 0.0f, SCREEN_WIDTH, 0.0f, SCREEN_HEIGHT, -10.0f, 10.0f, 1.0f);
     gSPPerspNormalize((Gfx *) (gDisplayListHead++), 0xFFFF);
     gSPMatrix(gDisplayListHead++, VIRTUAL_TO_PHYSICAL(mtx), G_MTX_PROJECTION | G_MTX_LOAD | G_MTX_NOPUSH);
-    gSPDisplayList(gDisplayListHead++, dl_hud_img_begin);
-
-    for (i = 0; i < sTextLabelsCount; i++) {
-        for (j = 0; j < sTextLabels[i]->length; j++) {
-            glyphIndex = char_to_glyph_index(sTextLabels[i]->buffer[j]);
-
-            if (glyphIndex != GLYPH_SPACE) {
-#ifdef VERSION_EU
-                // Beta Key was removed by EU, so glyph slot reused.
-                // This produces a colorful Ü.
-                if (glyphIndex == GLYPH_BETA_KEY) {
-                    add_glyph_texture(GLYPH_U);
-                    render_textrect(sTextLabels[i]->x, sTextLabels[i]->y, j);
-
-                    add_glyph_texture(GLYPH_UMLAUT);
-                    render_textrect(sTextLabels[i]->x, sTextLabels[i]->y + 3, j);
-                } else {
-                    add_glyph_texture(glyphIndex);
-                    render_textrect(sTextLabels[i]->x, sTextLabels[i]->y, j);
-                }
-#else
-                add_glyph_texture(glyphIndex);
-                render_textrect(sTextLabels[i]->x, sTextLabels[i]->y, j);
-#endif
-            }
-        }
-
-        mem_pool_free(gEffectsMemoryPool, sTextLabels[i]);
+    if (sPlainTextBackdrop) {
+        shade_screen();
+        shade_screen();
     }
 
-    gSPDisplayList(gDisplayListHead++, dl_hud_img_end);
+    if (sTextLabelsCount > 0) {
+        gSPDisplayList(gDisplayListHead++, dl_hud_img_begin);
+
+        for (i = 0; i < sTextLabelsCount; i++) {
+            for (j = 0; j < sTextLabels[i]->length; j++) {
+                glyphIndex = char_to_glyph_index(sTextLabels[i]->buffer[j]);
+
+                if (glyphIndex != GLYPH_SPACE) {
+#ifdef VERSION_EU
+                    // Beta Key was removed by EU, so glyph slot reused.
+                    // This produces a colorful Ü.
+                    if (glyphIndex == GLYPH_BETA_KEY) {
+                        add_glyph_texture(GLYPH_U);
+                        render_textrect(sTextLabels[i]->x, sTextLabels[i]->y, j);
+
+                        add_glyph_texture(GLYPH_UMLAUT);
+                        render_textrect(sTextLabels[i]->x, sTextLabels[i]->y + 3, j);
+                    } else {
+                        add_glyph_texture(glyphIndex);
+                        render_textrect(sTextLabels[i]->x, sTextLabels[i]->y, j);
+                    }
+#else
+                    add_glyph_texture(glyphIndex);
+                    render_textrect(sTextLabels[i]->x, sTextLabels[i]->y, j);
+#endif
+                }
+            }
+
+            mem_pool_free(gEffectsMemoryPool, sTextLabels[i]);
+        }
+
+        gSPDisplayList(gDisplayListHead++, dl_hud_img_end);
+    }
+
+    if (sPlainTextLabelsCount > 0) {
+        gSPDisplayList(gDisplayListHead++, dl_ia_text_begin);
+        gDPSetEnvColor(gDisplayListHead++, 255, 255, 255, 255);
+        for (i = 0; i < sPlainTextLabelsCount; i++) {
+            print_generic_string(sPlainTextLabels[i].x, sPlainTextLabels[i].y,
+                                 sPlainTextLabels[i].buffer);
+        }
+        gSPDisplayList(gDisplayListHead++, dl_ia_text_end);
+    }
 
     sTextLabelsCount = 0;
+    sPlainTextLabelsCount = 0;
+    sPlainTextBackdrop = FALSE;
 }

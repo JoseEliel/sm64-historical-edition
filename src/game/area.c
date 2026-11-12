@@ -414,6 +414,7 @@ void render_game(void) {
             }
         }
     } else {
+        historical_render_overlay();
         render_text_labels();
         if (D_8032CE78 != 0) {
             clear_viewport(D_8032CE78, gWarpTransFBSetColor);
