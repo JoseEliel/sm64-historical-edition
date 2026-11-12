@@ -390,6 +390,12 @@ void init_mario_after_warp(void) {
         }
 
         init_mario();
+        if (gHistoricalMode && gCurrLevelNum == LEVEL_UNKNOWN_2) {
+            // The test map returns deaths to its own spawn rather than a
+            // castle exit, whose action would normally restore health.
+            gMarioState->health = 0x880;
+            gMarioState->numLives = 4;
+        }
         set_mario_initial_action(gMarioState, marioSpawnType, sWarpDest.arg);
 
         gMarioState->interactObj = spawnNode->object;
@@ -966,6 +972,14 @@ s32 play_mode_normal(void) {
         && (gPlayer1Controller->buttonPressed & START_BUTTON)
         && (gPlayer1Controller->buttonDown & (L_TRIG | R_TRIG)) == (L_TRIG | R_TRIG)) {
         fade_into_special_warp(-2, 0);
+    } else if (gHistoricalMode && gCurrLevelNum == LEVEL_UNKNOWN_2
+               && (gPlayer1Controller->buttonPressed & B_BUTTON)
+               && (gPlayer1Controller->buttonDown & L_TRIG)
+               && !gWarpTransition.isActive && sDelayedWarpOp == WARP_OP_NONE) {
+        // The recovered test map has hazards and unfinished collision. Give
+        // the next student a repeatable starting point using the normal warp
+        // path, which resets movement state and the camera together.
+        initiate_warp(LEVEL_UNKNOWN_2, 1, 0x0A, 0);
     }
 
     if (gCurrDemoInput != NULL) {

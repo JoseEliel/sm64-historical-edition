@@ -1,0 +1,38 @@
+{
+  "source": "https://github.com/96flashbacks/showfloor",
+  "revision": "036788323534737d27d2aa4b17f3c8ff08940013",
+  "files": [
+    {
+      "file": "levels/athletic/areas/1/1/model.inc.c",
+      "upstream_sha256": "f53530f0c1b3e06194a6425577ffa834ce93302d032a1a90a9a81f965a8b6a7a"
+    },
+    {
+      "file": "levels/athletic/areas/1/collision.inc.c",
+      "upstream_sha256": "8234d7d704c39f7fe13cfb55f6cf1eab009ba3d87f0a204237c053b4bba1cbd5"
+    },
+    {
+      "file": "levels/athletic/areas/1/geo.inc.c",
+      "upstream_sha256": "b5ea206b4e27953f526b908d1dbd7a08c7b6a9bdebaac1fd525ba6481c461d13"
+    },
+    {
+      "file": "levels/athletic/geo.c",
+      "upstream_sha256": "d2362e5cb4021f61d51415879e86fcdb1b43d4344ba94db2d87ccaac807444eb"
+    },
+    {
+      "file": "levels/athletic/header.h",
+      "upstream_sha256": "564867e02cdc5c9b77fd5590241996d98a034ca7c148a0e7b4e0ca8dd338bf84"
+    },
+    {
+      "file": "levels/athletic/leveldata.c",
+      "upstream_sha256": "e72d51b70b2afbc8c8d54ef9f780be1208de7bad6acf20b6a96e52d66dffbda3"
+    },
+    {
+      "file": "levels/athletic/script.c",
+      "upstream_sha256": "62fa7d085d450cad4a3d4712e83d77e0c60e0925fb245168afccdc5baa34601f"
+    },
+    {
+      "file": "levels/athletic/texture.inc.c",
+      "upstream_sha256": "87ddeedab00f48270a08a90e0ed48804920f1f3070e3accf68a1db30a4cbc391"
+    }
+  ]
+}

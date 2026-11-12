@@ -68,12 +68,12 @@ static const struct HistoricalChapter sHistoricalChapters[] = {
     },
     {
         "CHAPTER 05  PROTOTYPING",
-        "THE MOVEMENT GARDEN",
-        "RUN JUMP CLIMB SWIM AND TURN",
-        "SMALL TESTS REFINED MARIO FIRST",
-        "LEVELS GREW AROUND HIS ABILITIES",
+        "ATHLETIC TEST MAP",
+        "RECOVERED DEVELOPMENT PLAYGROUND",
+        "EXPLORE SLOPES AND SURFACE TYPES",
+        "RUNNING IN THE RELEASE GAME ENGINE",
         "06  OF 09",
-        LEVEL_BOB,
+        LEVEL_UNKNOWN_2,
     },
     {
         "CHAPTER 06  TEACHING SPACE",
@@ -191,5 +191,8 @@ void historical_render_overlay(void) {
         sOverlayTimer--;
     }
 
+    if (gCurrLevelNum == LEVEL_UNKNOWN_2) {
+        print_plain_text(12, 30, "L B  RESET PLAYGROUND");
+    }
     print_plain_text(12, 14, "L R START  RETURN TO CHAPTERS");
 }

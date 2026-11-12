@@ -59,6 +59,12 @@ build/*
 sm64_save_file.bin
 sm64config.txt
 
+# Recovered Athletic assets are kept locally, like extracted ROM assets.
+# scripts/import_athletic_assets.py restores the pinned, verified files.
+/levels/athletic/areas/1/1/model.inc.c
+/levels/athletic/areas/1/collision.inc.c
+/levels/athletic/texture.inc.c
+
 # Assets. Generally ignored, but ones with "custom" in the name are fine.
 /levels/**/*.png
 /actors/**/*.png

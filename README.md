@@ -4,6 +4,8 @@ An integrated playable lecture about the invention of movement and camera design
 
 The first prototype includes nine chapter cards covering the 3D problem, tank controls, analog movement, Lakitu's camera, the movement garden, spatial teaching, camera limits, and the design legacy that followed. Press left or right to move between chapters, A to play the selected scene, or Start to enter the original game. During a historical scene, press L + R + Start to return to the chapter interface.
 
+The **Prototyping** chapter now contains the recovered **Athletic test map**, adapted from the community preservation port. Hold L and press B in that scene to reset Mario and the camera. See [the map notes](levels/athletic/README.md) for provenance, adaptations and the distinction between recovered map data and the release-game engine used to play it. Other planned control experiments are not yet implemented.
+
 ## Build the Mac app
 
 Place a legally obtained US ROM named `baserom.us.z64` in this folder. It is intentionally ignored by Git and must never be uploaded.
@@ -11,6 +13,8 @@ Place a legally obtained US ROM named `baserom.us.z64` in this folder. It is int
 ```sh
 ./scripts/build_historical_edition.sh
 ```
+
+On the first build, the script also retrieves and verifies the pinned Athletic map assets. They remain local and are not uploaded to GitHub.
 
 By default, the finished app appears at:
 
