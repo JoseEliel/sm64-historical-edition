@@ -168,7 +168,7 @@ static void check_manual_camera(void) {
     // Held keys turn in world space beyond the old +/-45-degree restriction.
     pad.buttonDown = R_CBUTTONS;
     for (int i = 0; i < 64; i++) update_slide_camera(&camera);
-    s16 chosenYaw = initialYaw + 0x4000;
+    s16 chosenYaw = initialYaw + 0x6000;
     assert_camera_orbit(chosenYaw, 800.f);
     pad.buttonDown = 0;
     for (int i = 0; i < 60; i++) {
@@ -179,7 +179,7 @@ static void check_manual_camera(void) {
         assert_camera_orbit(chosenYaw, 800.f);
     }
     pad.buttonDown = L_CBUTTONS;
-    for (int i = 0; i < 256; i++) update_slide_camera(&camera);
+    for (int i = 0; i < 512; i++) update_slide_camera(&camera);
     assert_camera_orbit(chosenYaw, 800.f);
     pad.buttonDown = 0;
     pad.buttonPressed = D_CBUTTONS;

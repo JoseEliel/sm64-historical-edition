@@ -49,7 +49,7 @@ static s32 play(void) {
 }
 
 int main(void) {
-    assert(HISTORICAL_SLIDE_COUNT == 18);
+    assert(HISTORICAL_SLIDE_COUNT == 17);
     int splitPage = -1, splitCount = 0, shadowPage = -1, tankPage = -1;
     for (int i = 0; i < HISTORICAL_SLIDE_COUNT; i++) {
         present(i);
@@ -77,7 +77,7 @@ int main(void) {
     assert(splitPage >= 0 && shadowPage >= 0 && tankPage >= 0);
     assert(splitCount == 2);
     // Both Lakitu pages activate the same role split and prepared slide.
-    for (int i = 8; i <= 9; i++) {
+    for (int i = 7; i <= 8; i++) {
         present(i); play();
         assert(gCurrLevelNum == LEVEL_PSS && historical_split_controls_enabled());
         assert(historical_get_checkpoint(preparedPos, preparedAngle));

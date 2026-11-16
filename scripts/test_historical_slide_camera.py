@@ -64,20 +64,20 @@ int main(void) {
     assert(!historical_slide_camera_active());
     split = 1;
 
-    // Held keys orbit freely in either direction; a full turn wraps naturally.
+    // Held keys orbit 50% faster; three full turns wrap naturally in 512 frames.
     reset_historical_slide_camera();
     update_historical_slide_camera_input(L_CBUTTONS, L_CBUTTONS);
-    assert(sHistoricalSlideYaw == -0x100);
-    for (int i = 0; i < 255; i++)
+    assert(sHistoricalSlideYaw == -0x180);
+    for (int i = 0; i < 511; i++)
         update_historical_slide_camera_input(L_CBUTTONS, 0);
     assert(sHistoricalSlideYaw == 0);
     for (int i = 0; i < 64; i++)
         update_historical_slide_camera_input(R_CBUTTONS, 0);
-    assert(sHistoricalSlideYaw == 0x4000);
+    assert(sHistoricalSlideYaw == 0x6000);
     update_historical_slide_camera_input(L_CBUTTONS | R_CBUTTONS, 0);
-    assert(sHistoricalSlideYaw == 0x4000);
+    assert(sHistoricalSlideYaw == 0x6000);
     update_historical_slide_camera_input(0, 0);
-    assert(sHistoricalSlideYaw == 0x4000);
+    assert(sHistoricalSlideYaw == 0x6000);
 
     // Down toggles only on a new press, and distance changes without a hard cut.
     update_historical_slide_camera_input(D_CBUTTONS, D_CBUTTONS);

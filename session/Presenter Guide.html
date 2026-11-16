@@ -5,7 +5,7 @@
 <a href="#chapter-0">1. An invitation to play</a> ·
 <a href="#chapter-1">2. Before Mario</a> ·
 <a href="#chapter-2">3. Body, direction and controls</a> ·
-<a href="#chapter-3">4. An analog body</a> ·
+<a href="#chapter-3">4. Learning the movement</a> ·
 <a href="#chapter-4">5. Lakitu and the camera</a> ·
 <a href="#chapter-5">6. Making the movement</a> ·
 <a href="#chapter-6">7. A world built for this body</a> ·
@@ -43,70 +43,65 @@
 <article><h2>06 · A control scheme fits a situation</h2><img src="rendered/page-05.png" alt="Slide 6: A control scheme fits a situation"><p><b>Play:</b> Castle grounds · standard controls</p>
 <p><b>Say:</b> Mario&#x27;s normal controls are restored on this page. Repeat the route from the tank experiment, ideally with the same player first. Body-relative steering preserves an intention across different views. Camera-relative steering connects the input to the view we have now. What became easier, and what did each arrangement ask the player to manage?</p>
 <p><b>Look for:</b> Compare the same place with both mappings. Return to the previous page for tank controls again; each page selects its own controls and the same prepared start. Hold L and press B to repeat an attempt.</p>
-<p><b>Then:</b> The analog stick adds another question: how much movement does the player want?</p>
+<p><b>Then:</b> Now try a few movements and notice what their timing asks the player to anticipate.</p>
 <small>Sources: <a href="https://github.com/n64decomp/sm64/blob/master/src/game/mario.c">SM64 movement code · update_mario_joystick_inputs</a> · Super Mario 64 · shared play and observation</small></article>
-<h2 id="chapter-3">4. An analog body <small>· 10 min · block 1</small></h2>
-<article><h2>07 · BODY AND STICK</h2><img src="rendered/page-06.png" alt="Slide 7: BODY AND STICK"><p><b>Play:</b> Bob-omb Battlefield</p>
-<p><b>Say:</b> The analog stick expresses both direction and amount. A slight push and a full push can ask for different speeds. But the stick does not directly drag a model around: Mario still accelerates, turns and moves through animations. The feeling comes from that response. Let someone new to the controller show us the difference between walking, running and changing direction.</p>
-<p><b>Look for:</b> Keyboard movement cannot demonstrate the full analog range. Use the stick for this comparison.</p>
-<p><b>Then:</b> What we call the feel of movement lives in those transitions.</p>
-<small>Sources: <a href="https://github.com/n64decomp/sm64/blob/master/src/game/mario.c">SM64 movement code · update_mario_joystick_inputs</a> · Super Mario 64 · shared play and observation</small></article>
-<article><h2>08 · Movement has a rhythm</h2><img src="rendered/page-07.png" alt="Slide 8: Movement has a rhythm"><p><b>Play:</b> Bob-omb Battlefield</p>
+<h2 id="chapter-3">4. Learning the movement <small>· 10 min · block 1</small></h2>
+<article><h2>07 · Movement has a rhythm</h2><img src="rendered/page-06.png" alt="Slide 7: Movement has a rhythm"><p><b>Play:</b> Bob-omb Battlefield</p>
 <p><b>Say:</b> A jump is more than a destination. The preparation, take-off, time in the air and landing form something we learn to predict. Repeating a small movement lets us notice that rhythm. When we call Mario heavy, slippery or responsive, which event gives us that impression? This is the kind of relationship the developers had to discover through repeated adjustments.</p>
 <p><b>Look for:</b> Ask whether a movement feels heavy, slippery, quick or deliberate, then ask which visible event produced that impression.</p>
 <p><b>Then:</b> This feel was something the developers had to discover and refine.</p>
 <small>Sources: Super Mario 64 · shared play and observation</small></article>
 <h2 id="chapter-4">5. Lakitu and the camera <small>· 10 min · block 1</small></h2>
-<article><h2>09 · LAKITU</h2><img src="rendered/page-08.png" alt="Slide 9: LAKITU"><p><b>Play:</b> Princess&#x27;s Secret Slide</p>
+<article><h2>08 · LAKITU</h2><img src="rendered/page-07.png" alt="Slide 8: LAKITU"><p><b>Play:</b> Princess&#x27;s Secret Slide</p>
 <p><b>Say:</b> The original introduction presents Lakitu as a camera operator following Mario. Our teaching build skips that introduction, but its idea matters: the view has a job, and someone appears to be doing it. The instruction booklet asks the player to help choose the view. Moving a character and seeing that movement become two related activities.</p>
 <p><b>Look for:</b> Ask whether the metaphor also explains the moments when the camera cannot go where the player wants.</p>
 <p><b>Then:</b> Next, we split those jobs between two people on the Princess’s Secret Slide: Mario on the controller and Lakitu on the keyboard. Both pages use the same experiment, so either can launch it.</p>
 <small>Sources: <a href="https://ia601206.us.archive.org/27/items/Nintendo64GameManuals/SuperMario64a_text.pdf">Super Mario 64 · original instruction booklet</a></small></article>
-<article><h2>10 · You are Lakitu</h2><img src="rendered/page-09.png" alt="Slide 10: You are Lakitu"><p><b>Play:</b> Princess&#x27;s Secret Slide · Mario + Lakitu</p>
+<article><h2>09 · You are Lakitu</h2><img src="rendered/page-08.png" alt="Slide 9: You are Lakitu"><p><b>Play:</b> Princess&#x27;s Secret Slide · Mario + Lakitu</p>
 <p><b>Say:</b> One person steers Mario with the controller; the other operates the view with the physical keyboard arrow keys. Reach the bottom of the Princess’s Secret Slide together. The original slide camera follows the course automatically. In our classroom modification the camera travels with Mario, but its horizontal angle stays where the keyboard operator leaves it. Left and right orbit all the way around; down changes the distance. Mario’s steering keeps its own reference, so moving the camera does not turn him. This is our modification, not an original two-player mode. Falling off automatically restarts the course at the top. Hold L and press B to restart manually, then swap roles. Miyamoto welcomed spectators suggesting camera changes in his 1996 interview; here we give that participation its own controls.</p>
 <p><b>Look for:</b> Let the two players talk through the turns instead of narrating over them. Ask what happened when the camera operator stopped turning, and which view helped with the next action. The camera follows position and height, but never turns itself in this experiment. Physical keyboard left/right/down control only Lakitu, regardless of saved bindings. Keyboard movement, keyboard up/first-person, and controller camera input are disabled. This separation applies on both Lakitu pages. During this experiment, left Shift + comma always restarts, and both Shift keys + Space always return to the slides. Lesson navigation and controls elsewhere remain normal.</p>
 <p><b>Then:</b> Take the break here. Afterwards we will enter a development map and ask how these relationships were tested.</p>
 <small>Sources: <a href="https://ia601206.us.archive.org/27/items/Nintendo64GameManuals/SuperMario64a_text.pdf">Super Mario 64 · original instruction booklet</a> · <a href="https://shmuplations.com/mario64/">Miyamoto and development team · 1996 interviews</a> · Super Mario 64 · shared play and observation</small></article>
 <h2 id="chapter-5">6. Making the movement <small>· 15 min · block 2</small></h2>
-<article><h2>11 · ATHLETIC</h2><img src="rendered/page-10.png" alt="Slide 11: ATHLETIC"><p><b>Play:</b> Athletic test map</p>
+<article><h2>10 · ATHLETIC</h2><img src="rendered/page-09.png" alt="Slide 10: ATHLETIC"><p><b>Play:</b> Athletic test map</p>
 <p><b>Say:</b> This is recovered development map data running through a community port in the release-game engine. It gives us slopes, platforms and different surfaces to investigate. It is evidence of a testing space, with unfinished features we can encounter ourselves. It is not an untouched executable of the earliest prototype. Start by choosing one feature and finding out what Mario can do there.</p>
 <p><b>Look for:</b> Some visible surfaces do not match the collision. Keep that unfinished quality available for discussion instead of treating every oddity as a fault in the teaching session.</p>
 <p><b>Then:</b> What kind of knowledge can a place like this produce for a development team?</p>
 <small>Sources: <a href="https://github.com/96flashbacks/showfloor/tree/036788323534737d27d2aa4b17f3c8ff08940013/levels/athletic">Athletic · recovered map, community preservation port</a> · <a href="https://tcrf.tiago.zip/development/Development-3aSuper_Mario_64_%28Nintendo_64%29-2fLevels">The Cutting Room Floor · development maps</a></small></article>
-<article><h2>12 · Make the movement worth doing</h2><img src="rendered/page-11.png" alt="Slide 12: Make the movement worth doing"><p><b>Play:</b> Athletic test map</p>
+<article><h2>11 · Make the movement worth doing</h2><img src="rendered/page-10.png" alt="Slide 11: Make the movement worth doing"><p><b>Play:</b> Athletic test map</p>
 <p><b>Say:</b> The team described early experiments in a simple room before the courses were complete. Programming and animation were refined together around how Mario moved. Miyamoto also recalled work with Mario and a rabbit, and time devoted to characters and camera angles. These accounts and the recovered map are different evidence. Together they invite a question: what small test would help us improve one movement?</p>
 <p><b>Look for:</b> Avoid identifying Athletic as the specific earliest room described in the interview. The resemblance suggests useful questions, but it does not prove that connection.</p>
 <p><b>Then:</b> Compare this unfinished space with the finished game: how does a landscape help a player understand movement?</p>
 <small>Sources: <a href="https://shmuplations.com/mario64/">Miyamoto and development team · 1996 interviews</a> · <a href="https://zeldadungeon.net/wiki/Interview%3ANintendo_Power_October_1st_1996">Miyamoto · Nintendo Power 89, October 1996</a></small></article>
 <h2 id="chapter-6">7. A world built for this body <small>· 15 min · block 2</small></h2>
-<article><h2>13 · UP THE MOUNTAIN</h2><img src="rendered/page-12.png" alt="Slide 13: UP THE MOUNTAIN"><p><b>Play:</b> Bob-omb Battlefield · reach the summit</p>
+<article><h2>12 · UP THE MOUNTAIN</h2><img src="rendered/page-11.png" alt="Slide 12: UP THE MOUNTAIN"><p><b>Play:</b> Bob-omb Battlefield · reach the summit</p>
 <p><b>Say:</b> Give the group a concrete destination: the summit of the mountain. Protect eight to ten minutes of shared play without returning to slides or stopping for an analysis after each attempt. Let people choose routes, get distracted, make suggestions and hand over the controller when they want. Reaching the summit gives us a satisfying shared goal; completing the boss encounter is optional, and we do not need to finish it to continue.</p>
 <p><b>Look for:</b> Keep the overlay hidden during this stretch. Do not make every fall trigger a controller handover, and do not turn route choice into a race. Near the end, ask for one remembered moment: what helped them orient themselves, or what made them want to explore? Use what actually happened as evidence rather than requiring a predetermined conclusion.</p>
 <p><b>Then:</b> Our next experiment takes one small part of that experience: judging where a jump will land.</p>
 <small>Sources: Super Mario 64 · shared play and observation</small></article>
-<article><h2>14 · Make the landing</h2><img src="rendered/page-13.png" alt="Slide 14: Make the landing"><p><b>Play:</b> Bowser in the Dark World · shadow comparison</p>
+<article><h2>13 · Make the landing</h2><img src="rendered/page-12.png" alt="Slide 13: Make the landing"><p><b>Play:</b> Bowser in the Dark World · shadow comparison</p>
 <p><b>Say:</b> Start on the fenced path facing the narrow yellow moving platform in Bowser in the Dark World. Jump onto the yellow platform, then onto the raised stone block beyond it. Give the player time to get a feel for the movement and landing. Hold L and press Z to hide only Mario’s shadow and restart the same setup, including the platform’s motion. Repeat with the same player. The landing is narrow across the direction of travel, so the player has to place Mario carefully in depth as well as clear the gap. Ask what felt harder about landing, and accept it if they noticed little difference. Hiding the shadow is our classroom modification. Miyamoto described changing the precision expected of jumps because judging depth was difficult.</p>
 <p><b>Look for:</b> Stop after reaching the stone block; there is no need to reach Bowser. Falling below this short route automatically reloads the setup. L + B repeats the current condition; L + Z switches the shadow and reloads. The yellow platform restarts its motion each time, including the first launch from this page. The play strip identifies the current shadow setting. Keep the same player and jumps for the comparison, and try to jump at a similar point in the platform’s motion. Ask whether they fell short, overshot, or missed across the narrow side. Let the next player try without the shadow first so practice is not always paired with hiding the shadow.</p>
 <p><b>Then:</b> A shadow helps locate Mario relative to a landing. In a larger scene, the camera has several relationships to keep readable at once.</p>
 <small>Sources: Super Mario 64 · shared play and observation · <a href="https://shmuplations.com/mario64/">Miyamoto and development team · 1996 interviews</a></small></article>
 <h2 id="chapter-7">8. Where the camera struggles <small>· 8 min · block 2</small></h2>
-<article><h2>15 · CAMERA LIMITS</h2><img src="rendered/page-14.png" alt="Slide 15: CAMERA LIMITS"><p><b>Play:</b> Jolly Roger Bay</p>
+<article><h2>14 · CAMERA LIMITS</h2><img src="rendered/page-13.png" alt="Slide 14: CAMERA LIMITS"><p><b>Play:</b> Jolly Roger Bay</p>
 <p><b>Say:</b> More freedom brings more situations for the camera to handle. Near water, walls and the ship, keeping Mario visible may compete with showing the destination or preserving orientation. Find one awkward moment and describe what is competing. The useful question is what a different camera decision would help us see, and what it might hide.</p>
 <p><b>Look for:</b> Avoid treating every uncomfortable angle as a simple programming mistake. Ask what competing requirements the scene places on the view.</p>
 <p><b>Then:</b> If we were changing the camera, what would we choose to protect?</p>
 <small>Sources: Super Mario 64 · shared play and observation</small></article>
-<article><h2>16 · What should the camera protect?</h2><img src="rendered/page-15.png" alt="Slide 16: What should the camera protect?"><p><b>Play:</b> Jolly Roger Bay</p>
+<article><h2>15 · What should the camera protect?</h2><img src="rendered/page-14.png" alt="Slide 15: What should the camera protect?"><p><b>Play:</b> Jolly Roger Bay</p>
 <p><b>Say:</b> Imagine changing the camera at the moment we just encountered. Keeping Mario visible helps us read his movement. Showing the destination helps us plan. Avoiding a sudden change helps us stay oriented. These are priorities we can use to analyse the scene. Choose one to protect, predict the cost, then see how closely the available camera controls can achieve it.</p>
 <p><b>Look for:</b> Acknowledge when the current build cannot enact an idea. A clear prediction is still useful discussion.</p>
 <p><b>Then:</b> Later games would keep developing the relationship between movement, attention and viewpoint.</p>
 <small>Sources: Super Mario 64 · shared play and observation</small></article>
 <h2 id="chapter-8">9. What happened afterwards <small>· 7 min · block 2</small></h2>
-<article><h2>17 · AFTER MARIO</h2><img src="rendered/page-16.png" alt="Slide 17: AFTER MARIO"><p><b>Play:</b> Castle grounds · try lining up with a sign</p>
+<article><h2>16 · AFTER MARIO</h2><img src="rendered/page-15.png" alt="Slide 16: AFTER MARIO"><p><b>Play:</b> Castle grounds · try lining up with a sign</p>
 <p><b>Say:</b> Mario did not end this problem. Ocarina of Time&#x27;s developers later discussed the difficulty of lining up with a sign or opponent in Mario 64. Targeting organised movement and attention around a chosen relationship. Other projects were also developing in parallel: Crash began in 1994. Historical influence is worth tracing carefully, rather than making every 3D game a descendant of one breakthrough.</p>
 <p><b>Look for:</b> This build plays Mario only. The Zelda example is discussed here; it does not launch Ocarina of Time or implement Z-targeting.</p>
 <p><b>Then:</b> We can finish by turning one historical observation into a question worth carrying elsewhere.</p>
 <small>Sources: <a href="https://www.nintendo.com/en-gb/Iwata-Asks/Iwata-Asks-The-Legend-of-Zelda-Ocarina-of-Time-3D/Vol-2-Original-Development-Staff-Part-1/3-Let-s-Go-to-Toei-Kyoto-Studio-Park-/3-Let-s-Go-to-Toei-Kyoto-Studio-Park--231680.html">Nintendo · Iwata Asks: Ocarina of Time, original team</a> · <a href="https://all-things-andy-gavin.com/2011/02/02/making-crash-bandicoot-part-1/">Andy Gavin · Making Crash Bandicoot, part 1</a></small></article>
-<article><h2>18 · What will you take from this?</h2><img src="rendered/page-17.png" alt="Slide 18: What will you take from this?"><p><b>Play:</b> Castle grounds</p>
+<article><h2>17 · What will you take from this?</h2><img src="rendered/page-16.png" alt="Slide 17: What will you take from this?"><p><b>Play:</b> Castle grounds</p>
 <p><b>Say:</b> Choose one thing you can now see more clearly: a movement, a camera decision, a clue in the landscape, or an unresolved difficulty. Connect it to a game, an artifact or something we experienced together. What question might it suggest for your own work? Anyone who wants to can take the controller and show us the moment they mean.</p>
 <p><b>Look for:</b> Useful answers can concern a limitation or an unresolved problem as much as an admired innovation.</p>
 <p><b>Then:</b> Leave the game available for exploration, or return to any earlier chapter the room wants to revisit.</p>

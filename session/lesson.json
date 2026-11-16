@@ -73,7 +73,7 @@
       "block": 1
     },
     {
-      "name": "An analog body",
+      "name": "Learning the movement",
       "minutes": 10,
       "block": 1
     },
@@ -250,29 +250,8 @@
       ],
       "say": "Mario's normal controls are restored on this page. Repeat the route from the tank experiment, ideally with the same player first. Body-relative steering preserves an intention across different views. Camera-relative steering connects the input to the view we have now. What became easier, and what did each arrangement ask the player to manage?",
       "notice": "Compare the same place with both mappings. Return to the previous page for tank controls again; each page selects its own controls and the same prepared start. Hold L and press B to repeat an attempt.",
-      "bridge": "The analog stick adds another question: how much movement does the player want?",
+      "bridge": "Now try a few movements and notice what their timing asks the player to anticipate.",
       "checkpoint": "castle_start"
-    },
-    {
-      "chapter": 3,
-      "title": "BODY AND STICK",
-      "retro": true,
-      "layout": "statement",
-      "subtitle": "Direction and speed share one gesture",
-      "body": [
-        "The stick's angle gives an intended direction relative to the camera.",
-        "How far the stick moves gives an intended speed. Mario's acceleration, turning and animation shape what follows."
-      ],
-      "prompt": "Try reaching the same place with a walk, a run and a sudden reversal.",
-      "level": "LEVEL_BOB",
-      "scene": "Bob-omb Battlefield",
-      "sources": [
-        "code",
-        "game"
-      ],
-      "say": "The analog stick expresses both direction and amount. A slight push and a full push can ask for different speeds. But the stick does not directly drag a model around: Mario still accelerates, turns and moves through animations. The feeling comes from that response. Let someone new to the controller show us the difference between walking, running and changing direction.",
-      "notice": "Keyboard movement cannot demonstrate the full analog range. Use the stick for this comparison.",
-      "bridge": "What we call the feel of movement lives in those transitions."
     },
     {
       "chapter": 3,

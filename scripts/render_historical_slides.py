@@ -165,6 +165,17 @@ for i,s in enumerate(DATA['slides']):
     if s.get('experiment')=='shadow':
         play_strip(s,hidden=True).save(OUT/f'play-{i:02d}-hidden.png',optimize=True)
 
+# Drop only obsolete generated page/strip files when a lesson page is removed
+# or an experiment moves to a different index. Otherwise the bundle's PNG glob
+# would retain a removed page or an outdated hidden-shadow strip.
+expected_images = {f'{kind}-{i:02d}.png'
+                   for i in range(len(DATA['slides'])) for kind in ('page', 'play')}
+expected_images.update(f'play-{i:02d}-hidden.png'
+                       for i, slide in enumerate(DATA['slides']) if slide.get('experiment') == 'shadow')
+for path in OUT.iterdir():
+    if re.fullmatch(r'(page|play)-\d{2}(-hidden)?\.png', path.name) and path.name not in expected_images:
+        path.unlink()
+
 # Generated C contains navigation metadata, never the rendered PNG data.
 EXPERIMENTS={None:'HISTORICAL_EXPERIMENT_NONE',
              'split':'HISTORICAL_EXPERIMENT_SPLIT',
@@ -205,10 +216,11 @@ for i,s in enumerate(DATA['slides']):
 parts.append('</html>');(ROOT/'session/Presenter Guide.html').write_text('\n'.join(part.rstrip() for part in parts)+'\n')
 (OUT/'layout-check.json').write_text(json.dumps(bounds,indent=2)+'\n')
 # Contact sheets for visual QA, kept with generated local assets.
-for group in range(3):
+for group in range((len(DATA['slides']) + 5) // 6):
     sheet=Image.new('RGB',(1600,900), '#262c35')
     for n in range(6):
         idx=group*6+n
+        if idx >= len(DATA['slides']): break
         page=Image.open(OUT/f'page-{idx:02d}.png')
         im=Image.new('RGBA',page.size,BG);im=Image.alpha_composite(im,page).convert('RGB');im.thumbnail((530,300))
         sheet.paste(im,((n%3)*533,(n//3)*450+40))
