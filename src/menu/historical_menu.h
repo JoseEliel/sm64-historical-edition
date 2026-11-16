@@ -12,5 +12,6 @@ s32 historical_update_scene(void);
 void historical_open_menu(void);
 void historical_level_ready(void);
 s8 historical_is_presenting(void);
+s8 historical_tank_controls_enabled(void);
 
 #endif

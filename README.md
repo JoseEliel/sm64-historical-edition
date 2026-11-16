@@ -4,9 +4,9 @@ An integrated historical game session about movement, viewpoint and space in 3D 
 
 The session has 18 pages covering earlier PC, Saturn and PlayStation approaches, tank controls, analog movement, Lakitu's camera, the recovered development map, spatial teaching, camera limits and later developments. Translucent panels sit inside the actual game scene, with colourful Mario headings and readable Atkinson Hyperlegible Next body text at Retina resolution. A reveals the playable scene underneath; returning to the lesson keeps Mario's position. Changing to a page that uses a different level loads that scene behind the text. Speaking notes, observation cues, transitions and source links are kept separately in [the presenter guide](session/Presenter%20Guide.html). The app only shows student-facing pages and the game.
 
-Use left/right for pages, up/down for chapters, **A** to play, and **Start** for the original game. During play, **L + R + Start** returns to the same page. Both the D-pad and C controls navigate. Default keyboard equivalents: arrows, **L** for A, **Space** for Start and both **Shift** keys for L/R.
+Use left/right for pages, up/down for chapters, **A** to play. Start on a lesson page has no action; there is no shortcut out to the full game. During play, **L + R + Start** returns to the same page. Both the D-pad and C controls navigate. Default keyboard equivalents: arrows, **L** for A, **Space** for Start and both **Shift** keys for L/R.
 
-The **Making the movement** chapter contains the recovered **Athletic test map**, adapted from the community preservation port. Hold L and press B in that scene to reset Mario and the camera. See [the map notes](levels/athletic/README.md) for provenance, adaptations and the distinction between recovered map data and the release-game engine used to play it. The tank-control comparison uses discussion and a physical demonstration; an alternate movement mode is not yet implemented.
+The **Making the movement** chapter contains the recovered **Athletic test map**, adapted from the community preservation port. Hold L and press B in that scene to reset Mario and the camera. See [the map notes](levels/athletic/README.md) for provenance, adaptations and the distinction between recovered map data and the release-game engine used to play it. The **Tank controls** page (05/18) activates body-relative movement: left/right turn in place, up moves forward, down backs up. The next page restores standard controls in the same scene, preserving position for comparison. This is a classroom modification, not a Nintendo prototype or an exact emulation of another game. The experiment covers walking and ordinary jumps; swimming and special actions retain their original controls.
 
 ## Build the Mac app
 
@@ -40,9 +40,9 @@ The app bundle contains its SDL and graphics libraries, so it can be launched di
 
 ## Scope and validation
 
-The sequence follows the informal historical-session proposal: before, development process, shared observation and what followed. Explanations are brief enough to leave most of the session for play and discussion. Historical screenshots/video and an in-game tank-control experiment are future additions. The recovered map is not identified as the particular early room described in the interviews.
+The sequence follows the informal historical-session proposal: before, development process, shared observation and what followed. Explanations are brief enough to leave most of the session for play and discussion. Historical screenshots/video remain future additions. The recovered map is not identified as the particular early room described in the interviews.
 
-For silent development launches, set `SDL_AUDIODRIVER=dummy` and use a temporary `--savepath` so testing does not alter the course saves. The slide renderer checks text bounds; the Mac app is also checked visually for navigation, scene entry, gameplay rendering and return to the selected page.
+For silent development launches, set `SDL_AUDIODRIVER=dummy` and use a temporary `--savepath` so testing does not alter the course saves. Run `python3 scripts/test_historical_controls.py` for the input and speed regression checks. The slide renderer checks text bounds; the Mac app is also checked visually for navigation, scene entry, gameplay rendering and return to the selected page.
 
 ## Upstream
 

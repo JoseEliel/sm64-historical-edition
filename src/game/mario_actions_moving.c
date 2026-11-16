@@ -1,6 +1,7 @@
 #include <PR/ultratypes.h>
 
 #include "sm64.h"
+#include "menu/historical_menu.h"
 #include "mario.h"
 #include "audio/external.h"
 #include "engine/math_util.h"
@@ -451,6 +452,15 @@ void update_walking_speed(struct MarioState *m) {
         targetSpeed *= 6.25 / m->quicksandDepth;
     }
 
+    if (historical_tank_controls_enabled()) {
+        // A negative speed backs up along the same heading; changing intended
+        // yaw by 180 degrees would make the usual walk code turn Mario around.
+        if (m->controller->stickY < 0.0f) targetSpeed *= -0.5f;
+        m->forwardVel = approach_f32(m->forwardVel, targetSpeed, 1.1f, 1.1f);
+        apply_slope_accel(m);
+        return;
+    }
+
     if (m->forwardVel <= 0.0f) {
         m->forwardVel += 1.1f;
     } else if (m->forwardVel <= targetSpeed) {
@@ -841,12 +851,19 @@ s32 act_walking(struct MarioState *m) {
             break;
 
         case GROUND_STEP_HIT_WALL:
-            push_or_sidle_wall(m, startPos);
+            if (historical_tank_controls_enabled() && m->forwardVel < 0.0f) {
+                mario_set_forward_vel(m, 0.0f);
+                anim_and_audio_for_walk(m);
+            } else {
+                push_or_sidle_wall(m, startPos);
+            }
             m->actionTimer = 0;
             break;
     }
 
-    check_ledge_climb_down(m);
+    if (!historical_tank_controls_enabled() || m->forwardVel >= 0.0f) {
+        check_ledge_climb_down(m);
+    }
     tilt_body_walking(m, startYaw);
     return FALSE;
 }

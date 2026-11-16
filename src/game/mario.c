@@ -1,6 +1,7 @@
 #include <PR/ultratypes.h>
 
 #include "sm64.h"
+#include "menu/historical_menu.h"
 #include "area.h"
 #include "audio/data.h"
 #include "audio/external.h"
@@ -910,7 +911,7 @@ static u32 set_mario_action_moving(struct MarioState *m, u32 action, UNUSED u32 
 
     switch (action) {
         case ACT_WALKING:
-            if (floorClass != SURFACE_CLASS_VERY_SLIPPERY) {
+            if (floorClass != SURFACE_CLASS_VERY_SLIPPERY && !historical_tank_controls_enabled()) {
                 if (0.0f <= forwardVel && forwardVel < mag) {
                     m->forwardVel = mag;
                 }
@@ -1318,6 +1319,27 @@ void update_mario_button_inputs(struct MarioState *m) {
 void update_mario_joystick_inputs(struct MarioState *m) {
     struct Controller *controller = m->controller;
     f32 mag = ((controller->stickMag / 64.0f) * (controller->stickMag / 64.0f)) * 64.0f;
+
+    // A classroom experiment on foot. Keep scripted actions, swimming, flying,
+    // knockback and first-person looking under their original control rules.
+    u32 group = m->action & ACT_GROUP_MASK;
+    if (historical_tank_controls_enabled() && group <= ACT_GROUP_AIRBORNE
+        && !(m->action & (ACT_FLAG_INTANGIBLE | ACT_FLAG_INVULNERABLE
+                         | ACT_FLAG_SWIMMING_OR_FLYING | ACT_FLAG_RIDING_SHELL
+                         | ACT_FLAG_BUTT_OR_STOMACH_SLIDE | ACT_FLAG_DIVING))
+        && m->action != ACT_FIRST_PERSON) {
+        // The two axes have independent jobs: steering never creates thrust.
+        m->faceAngle[1] -= (s16) (controller->stickX * 12.0f);
+        mag = controller->stickY * controller->stickY / 64.0f;
+        m->intendedMag = mag / (m->squishTimer == 0 ? 2.0f : 8.0f);
+        m->intendedYaw = m->faceAngle[1];
+        // In the air, the original physics already understands backward thrust.
+        if (group == ACT_GROUP_AIRBORNE && controller->stickY < 0.0f) {
+            m->intendedYaw += 0x8000;
+        }
+        if (controller->stickMag > 0.0f) m->input |= INPUT_NONZERO_ANALOG;
+        return;
+    }
 
     if (m->squishTimer == 0) {
         m->intendedMag = mag / 2.0f;

@@ -205,18 +205,19 @@
       "layout": "statement",
       "subtitle": "Forward belongs to the character",
       "body": [
-        "Left and right turn the body. Forward moves in the direction it faces.",
-        "A cut to a different camera angle can leave that relationship intact."
+        "Left/right turn Mario. Up walks forward; down backs up without turning him around.",
+        "Change the camera and repeat. Forward still belongs to Mario, as in character-relative steering used by Alone in the Dark (1992)."
       ],
-      "prompt": "Imagine holding forward while the shot changes. What stays stable?",
+      "prompt": "Try a short route. Next page: repeat it with Mario's usual controls.",
       "level": "LEVEL_CASTLE_GROUNDS",
-      "scene": "Castle grounds · standard controls",
+      "scene": "Castle grounds · tank controls",
       "sources": [
         "alone"
       ],
-      "say": "Tank controls make forward belong to the character. Left and right turn the body; forward moves along its facing direction. Alone in the Dark shows why that can be useful: a cut to another camera position does not have to change the movement instruction. Lining up a route takes time, but the relationship to the body remains stable. Try that distinction with your own body.",
-      "notice": "Explain the advantage before asking about the cost. Turning to line up a route can take time, but a camera cut need not reverse the player's movement intention.",
-      "bridge": "A control scheme makes sense in relation to the kind of space and action the game asks for."
+      "say": "This is our classroom modification of Mario, using the principle of tank controls. Left and right turn the body; forward and backward move along its facing direction. Alone in the Dark shows why that relationship can be useful across fixed camera views. Try a short route here, move the camera, then repeat. On the next page, we will restore Mario's usual controls and compare the same space.",
+      "notice": "Start with turning on the spot, then backing up without changing direction. The camera still uses Mario’s normal rules. Stay on the paths for this walking comparison; swimming and special actions retain their original controls.",
+      "bridge": "Return to this page with L + R + Start, move one page right, then press A to repeat the route with standard controls. Mario keeps his position.",
+      "controls": "tank"
     },
     {
       "chapter": 2,
@@ -234,9 +235,9 @@
           "text": "Input direction is interpreted through the current view."
         },
         {
-          "title": "Try in Mario",
-          "name": "Watch the relationship",
-          "text": "Face one way, rotate the camera, then choose where to go."
+          "title": "Standard controls restored",
+          "name": "Repeat the same route",
+          "text": "Mario's usual controls are active here. Compare your route, hand movements and camera adjustments."
         }
       ],
       "prompt": "What becomes easier when direction follows the view? What becomes less stable?",
@@ -246,8 +247,8 @@
         "code",
         "game"
       ],
-      "say": "Neither mapping makes sense in isolation. Body-relative steering helps preserve an intention across different shots. Camera-relative steering connects the input to the view we have now. In Mario, turn the character, change the camera, then predict what the next stick movement will do. We are comparing what each arrangement makes easy, and what it asks the player to manage.",
-      "notice": "Do not turn this into a contest about which control scheme is universally best. Keep the task and the camera conditions in the explanation.",
+      "say": "Mario's normal controls are restored on this page. Repeat the route from the tank experiment, ideally with the same player first. Body-relative steering preserves an intention across different views. Camera-relative steering connects the input to the view we have now. What became easier, and what did each arrangement ask the player to manage?",
+      "notice": "Compare the same place with both mappings. Return to the previous page for tank controls again; each page selects its own controls automatically.",
       "bridge": "The analog stick adds another question: how much movement does the player want?"
     },
     {

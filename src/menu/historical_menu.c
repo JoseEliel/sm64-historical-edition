@@ -13,6 +13,7 @@ struct HistoricalSlide {
     const char *scene;
     s16 level;
     u8 chapter;
+    u8 tankControls;
     const char *page;
     const char *play;
 };
@@ -21,7 +22,6 @@ struct HistoricalSlide {
 s8 gHistoricalMode = FALSE;
 static s32 sHistoricalSlide = 0;
 static s8 sHistoricalMenuVisible = FALSE;
-static s8 sEnterOriginalGame = FALSE;
 static s16 sSceneWarmup = 0;
 static u16 sMenuButtonsDown = 0;
 
@@ -55,10 +55,6 @@ static void historical_navigate(u16 pressed) {
 }
 
 s32 historical_intro_update(void) {
-    if (sEnterOriginalGame) {
-        sEnterOriginalGame = FALSE;
-        return 100;
-    }
     // Enter the actual scene immediately; the lesson is an overlay within it.
     sHistoricalMenuVisible = TRUE;
     gHistoricalMode = TRUE;
@@ -82,14 +78,6 @@ s32 historical_update_scene(void) {
         sHistoricalMenuVisible = FALSE;
         return 0;
     }
-    if (pressed & START_BUTTON) {
-        play_sound(SOUND_MENU_STAR_SOUND, gDefaultSoundArgs);
-        sHistoricalMenuVisible = FALSE;
-        gHistoricalMode = FALSE;
-        sEnterOriginalGame = TRUE;
-        fade_into_special_warp(-2, 0);
-        return 0;
-    }
     // Let a newly loaded scene settle while keeping navigation responsive.
     if (sSceneWarmup > 0 || gWarpTransition.isActive) {
         if (sSceneWarmup > 0) sSceneWarmup--;
@@ -107,6 +95,11 @@ void historical_open_menu(void) {
 }
 void historical_level_ready(void) { sSceneWarmup = 20; }
 s8 historical_is_presenting(void) { return gHistoricalMode && sHistoricalMenuVisible; }
+
+s8 historical_tank_controls_enabled(void) {
+    return gHistoricalMode && !sHistoricalMenuVisible
+        && sHistoricalSlides[sHistoricalSlide].tankControls;
+}
 
 const char *historical_get_texture(void) {
     const struct HistoricalSlide *slide = &sHistoricalSlides[sHistoricalSlide];
