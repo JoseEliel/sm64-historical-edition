@@ -2,6 +2,7 @@
 """Build editable lesson JSON into native-resolution game slides and a reading guide."""
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
+from render_historical_logo import render_historical_logo
 import html
 import json
 import re
@@ -10,6 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA = json.loads((ROOT/'session/lesson.json').read_text())
 OUT = ROOT/'session/rendered'
 OUT.mkdir(parents=True, exist_ok=True)
+LOGO = render_historical_logo()
+LOGO.save(OUT/'historical-logo.png', optimize=True)
 W,H = 1600,900
 BG = '#10151f'
 FG = '#f5f3ed'
@@ -75,7 +78,12 @@ def shell(index):
     d.rectangle((0,0,W,85),fill=(7,12,22,195))
     d.rectangle((0,824,W,H),fill=(7,12,22,220))
     label=f"{slide['chapter']+1:02d}  {chapter['name']}"
-    text(d,label,80,40,1100,27,color=ACCENT)
+    if index == 0:
+        badge = LOGO.resize((218, round(LOGO.height*218/LOGO.width)), Image.Resampling.LANCZOS)
+        im.alpha_composite(badge, (80, 3))
+        text(d,label,330,40,950,27,color=ACCENT)
+    else:
+        text(d,label,80,40,1100,27,color=ACCENT)
     text(d,f"{index+1:02d} / {len(DATA['slides']):02d}",1390,40,140,27,color=MUTED)
     if slide.get('retro'):
         retro(d,im,slide['title'],80,105);y=207

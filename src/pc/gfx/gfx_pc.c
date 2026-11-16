@@ -26,6 +26,7 @@
 #include "../configfile.h"
 #include "../fs/fs.h"
 #include "menu/historical_menu.h"
+#include "menu/intro_geo.h"
 
 #define SUPPORT_CHECK(x) assert(x)
 
@@ -1779,18 +1780,21 @@ void gfx_start_frame(void) {
     gfx_current_dimensions.aspect_ratio = (float)gfx_current_dimensions.width / (float)gfx_current_dimensions.height;
 }
 
-// Teaching pages bypass the N64's 320x240 text renderer. One reusable texture
-// keeps page changes cheap without retaining the entire lesson in GPU memory.
-static void gfx_draw_historical_overlay(void) {
-    static const char *last_name;
-    static uint32_t texture;
-    static bool allocated, valid;
-    const char *name = historical_get_texture();
-    if (!name || !gfx_current_dimensions.width) return;
+struct HistoricalOverlayTexture {
+    const char *name;
+    uint32_t texture;
+    bool allocated, valid;
+};
+
+// Share texture loading and graphics-state restoration across the lesson pages
+// and the animated title badge. Both use the actual window resolution.
+static void gfx_draw_historical_image(struct HistoricalOverlayTexture *image,
+                                      const char *name, const float vertices[36], float opacity) {
+    if (!name || !gfx_current_dimensions.width || opacity <= 0) return;
 
     int width = 0, height = 0;
     unsigned char *pixels = NULL;
-    if (name != last_name) {
+    if (name != image->name) {
         char path[SYS_MAX_PATH];
         const char *base = sys_exe_path();
         const char *formats[] = { "%s/session/%s", "%s/../Resources/session/%s",
@@ -1803,24 +1807,25 @@ static void gfx_draw_historical_overlay(void) {
             snprintf(path, sizeof(path), "session/rendered/%s", name);
             pixels = stbi_load(path, &width, &height, NULL, 4);
         }
-        valid = pixels != NULL;
-        last_name = name;
-        if (!valid) fprintf(stderr, "Missing historical slide: %s\n", name);
+        image->valid = pixels != NULL;
+        image->name = name;
+        if (!image->valid) fprintf(stderr, "Missing historical image: %s\n", name);
     }
-    if (!valid) return;
+    if (!image->valid) return;
 
     const struct RenderingState saved = rendering_state;
-    const uint32_t shader_id = SHADER_OPT_ALPHA | (SHADER_TEXEL0 << 9) | (SHADER_TEXEL0 << 21);
+    const uint32_t shader_id = SHADER_OPT_ALPHA | SHADER_TEXEL0 | (SHADER_INPUT_1 << 6)
+        | (SHADER_TEXEL0 << 12) | (SHADER_INPUT_1 << 18);
     gfx_rapi->unload_shader(saved.shader_program);
     struct ShaderProgram *program = gfx_rapi->lookup_shader(shader_id);
     if (program) gfx_rapi->load_shader(program);
     else program = gfx_rapi->create_and_load_new_shader(shader_id);
 
-    if (!allocated) {
-        texture = gfx_rapi->new_texture();
-        allocated = true;
+    if (!image->allocated) {
+        image->texture = gfx_rapi->new_texture();
+        image->allocated = true;
     }
-    gfx_rapi->select_texture(0, texture);
+    gfx_rapi->select_texture(0, image->texture);
     if (pixels) {
         gfx_rapi->upload_texture(pixels, width, height);
         stbi_image_free(pixels);
@@ -1833,6 +1838,35 @@ static void gfx_draw_historical_overlay(void) {
     gfx_rapi->set_viewport(0, 0, gfx_current_dimensions.width, gfx_current_dimensions.height);
     gfx_rapi->set_scissor(0, 0, gfx_current_dimensions.width, gfx_current_dimensions.height);
 
+    // The same textured quad shader supports both ordinary pages and the
+    // startup logo fading with the original title, without changing its PNG.
+    float coloredVertices[60];
+    for (int i = 0; i < 6; i++) {
+        memcpy(&coloredVertices[i * 10], &vertices[i * 6], 6 * sizeof(float));
+        coloredVertices[i * 10 + 6] = 1;
+        coloredVertices[i * 10 + 7] = 1;
+        coloredVertices[i * 10 + 8] = 1;
+        coloredVertices[i * 10 + 9] = opacity;
+    }
+    gfx_rapi->draw_triangles(coloredVertices, 60, 2);
+    // Restore the real backend state as well as leaving the engine's cache intact.
+    for (int i = 0; i < 2; i++) {
+        if (saved.textures[i]) gfx_rapi->select_texture(i, saved.textures[i]->texture_id);
+    }
+    gfx_rapi->unload_shader(program);
+    if (saved.shader_program) gfx_rapi->load_shader(saved.shader_program);
+    gfx_rapi->set_depth_test(saved.depth_test);
+    gfx_rapi->set_depth_mask(saved.depth_mask);
+    gfx_rapi->set_zmode_decal(saved.decal_mode);
+    gfx_rapi->set_use_alpha(saved.alpha_blend);
+    gfx_rapi->set_viewport(saved.viewport.x, saved.viewport.y, saved.viewport.width, saved.viewport.height);
+    gfx_rapi->set_scissor(saved.scissor.x, saved.scissor.y, saved.scissor.width, saved.scissor.height);
+}
+
+static void gfx_draw_historical_overlay(void) {
+    static struct HistoricalOverlayTexture image;
+    const char *name = historical_get_texture();
+    if (!name || !gfx_current_dimensions.width) return;
     float left = -1, right = 1, bottom = -1, top = 1;
     float u0 = 0, u1 = 1, v0 = 0, v1 = 1;
     float aspect = gfx_current_dimensions.aspect_ratio / (16.0f / 9.0f);
@@ -1849,20 +1883,67 @@ static void gfx_draw_historical_overlay(void) {
         left, bottom, 0, 1, u0, v1,  right, bottom, 0, 1, u1, v1,  right, top, 0, 1, u1, v0,
         left, bottom, 0, 1, u0, v1,  right, top, 0, 1, u1, v0,     left, top, 0, 1, u0, v0,
     };
-    gfx_rapi->draw_triangles(vertices, sizeof(vertices) / sizeof(float), 2);
+    gfx_draw_historical_image(&image, name, vertices, 1);
+}
 
-    // Restore the real backend state as well as leaving the engine's cache intact.
-    for (int i = 0; i < 2; i++) {
-        if (saved.textures[i]) gfx_rapi->select_texture(i, saved.textures[i]->texture_id);
+static void gfx_draw_historical_logo(void) {
+    static struct HistoricalOverlayTexture image;
+    const int frame = historical_logo_frame();
+    if (frame < HISTORICAL_LOGO_ARRIVE || frame >= HISTORICAL_LOGO_END
+        || !gfx_current_dimensions.width) return;
+
+    const float screenWidth = gfx_current_dimensions.width;
+    const float screenHeight = gfx_current_dimensions.height;
+    const float unit = fminf(screenWidth / 1600.f, screenHeight / 900.f);
+    const float width = 490.f * unit;
+    const float height = width * (322.f / 900.f);
+    const float targetX = 40.f * unit + width / 2;
+    const float targetY = 32.f * unit + height / 2;
+    float cx = targetX, cy = targetY, sx = 1, sy = 1, angle = -0.035f;
+    float opacity = 1;
+
+    if (frame < HISTORICAL_LOGO_IMPACT) {
+        // Accelerate in from beyond the right edge, then hit the corner hard.
+        float t = (float)(frame - HISTORICAL_LOGO_ARRIVE)
+            / (HISTORICAL_LOGO_IMPACT - HISTORICAL_LOGO_ARRIVE);
+        float travel = t * t;
+        cx += (screenWidth + width - targetX) * (1 - travel);
+        cy += 260.f * unit * (1 - travel);
+        sx = sy = 1.55f - 0.55f * travel;
+        angle = -0.35f + 0.315f * travel;
+    } else if (frame < HISTORICAL_LOGO_SETTLE) {
+        float hit = frame - HISTORICAL_LOGO_IMPACT;
+        float remaining = 1 - hit / (HISTORICAL_LOGO_SETTLE - HISTORICAL_LOGO_IMPACT);
+        float recoil = expf(-hit / 4.f) * cosf(hit * 0.9f);
+        sx += 0.18f * recoil;
+        sy -= 0.22f * recoil;
+        cx += sinf(hit * 2.3f) * 9.f * unit * remaining;
+        cy -= fabsf(sinf(hit * 0.42f)) * 22.f * unit * remaining;
+        angle += sinf(hit * 1.1f) * 0.07f * remaining;
     }
-    gfx_rapi->unload_shader(program);
-    if (saved.shader_program) gfx_rapi->load_shader(saved.shader_program);
-    gfx_rapi->set_depth_test(saved.depth_test);
-    gfx_rapi->set_depth_mask(saved.depth_mask);
-    gfx_rapi->set_zmode_decal(saved.decal_mode);
-    gfx_rapi->set_use_alpha(saved.alpha_blend);
-    gfx_rapi->set_viewport(saved.viewport.x, saved.viewport.y, saved.viewport.width, saved.viewport.height);
-    gfx_rapi->set_scissor(saved.scissor.x, saved.scissor.y, saved.scissor.width, saved.scissor.height);
+    if (frame >= HISTORICAL_LOGO_FADE) {
+        opacity = (float)(HISTORICAL_LOGO_END - frame)
+            / (HISTORICAL_LOGO_END - HISTORICAL_LOGO_FADE);
+    }
+
+    // Rotate in pixel space so the lettering keeps its proportions on wide and
+    // tall windows. Anchor at the actual upper-left rather than the letterbox.
+    const float corners[6][2] = {{-1,1},{1,1},{1,-1},{-1,1},{1,-1},{-1,-1}};
+    const float uv[6][2] = {{0,1},{1,1},{1,0},{0,1},{1,0},{0,0}};
+    float vertices[36];
+    for (int i = 0; i < 6; i++) {
+        float x = corners[i][0] * width * sx / 2;
+        float y = corners[i][1] * height * sy / 2;
+        float px = cx + x * cosf(angle) - y * sinf(angle);
+        float py = cy + x * sinf(angle) + y * cosf(angle);
+        vertices[i * 6] = 2 * px / screenWidth - 1;
+        vertices[i * 6 + 1] = 1 - 2 * py / screenHeight;
+        vertices[i * 6 + 2] = 0;
+        vertices[i * 6 + 3] = 1;
+        vertices[i * 6 + 4] = uv[i][0];
+        vertices[i * 6 + 5] = uv[i][1];
+    }
+    gfx_draw_historical_image(&image, "historical-logo.png", vertices, opacity);
 }
 
 void gfx_run(Gfx *commands) {
@@ -1881,6 +1962,7 @@ void gfx_run(Gfx *commands) {
     gfx_run_dl(commands);
     gfx_flush();
     gfx_draw_historical_overlay();
+    gfx_draw_historical_logo();
     double t1 = gfx_wapi->get_time();
     //printf("Process %f %f\n", t1, t1 - t0);
     gfx_rapi->end_frame();

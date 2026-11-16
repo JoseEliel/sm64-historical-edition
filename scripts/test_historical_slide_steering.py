@@ -48,6 +48,7 @@ static struct Controller *gPlayer1Controller = &pad;
 static struct PlayerCameraState playerCamera;
 static struct PlayerCameraState *sMarioCamState = &playerCamera;
 static struct PlayerGeometry sMarioGeometry;
+static struct TransitionInfo sModeTransition;
 static s16 sStatusFlags;
 static f32 sLakituDist;
 static struct Surface floorSurface;
@@ -127,6 +128,79 @@ static void stick(f32 x, f32 y) {
     pad.stickMag = sqrtf(x * x + y * y);
 }
 
+static void assert_camera_orbit(s16 expectedYaw, f32 expectedDistance) {
+    f32 distance;
+    s16 pitch, yaw;
+    vec3f_get_dist_and_angle(camera.focus, camera.pos, &distance, &pitch, &yaw);
+    // Native sine/angle lookup tables quantize the geometric angle slightly.
+    s16 delta = yaw - expectedYaw;
+    if (delta < -0x10 || delta > 0x10) {
+        fprintf(stderr, "Orbit mismatch: yaw=%d expected=%d pitch=%d distance=%f delta=%d\n",
+                yaw, expectedYaw, pitch, distance, delta);
+    }
+    assert(delta >= -0x10 && delta <= 0x10);
+    assert(fabsf(distance - expectedDistance) < .01f);
+    assert(camera.focus[0] == playerCamera.pos[0]);
+    assert(camera.focus[1] == playerCamera.pos[1] + 50.f);
+    assert(camera.focus[2] == playerCamera.pos[2]);
+    assert(!(sStatusFlags & (CAM_FLAG_SMOOTH_MOVEMENT | CAM_FLAG_START_TRANSITION
+                            | CAM_FLAG_TRANSITION_OUT_OF_C_UP)));
+    assert(sStatusFlags & CAM_FLAG_BLOCK_SMOOTH_MOVEMENT);
+    assert(sModeTransition.framesLeft == 0);
+}
+
+static void check_manual_camera(void) {
+    setup(0x4000);
+    s16 initialYaw = m->faceAngle[1] + DEGREES(180);
+    sStatusFlags = CAM_FLAG_SMOOTH_MOVEMENT | CAM_FLAG_START_TRANSITION
+        | CAM_FLAG_TRANSITION_OUT_OF_C_UP | CAM_FLAG_CCM_SLIDE_SHORTCUT;
+    sModeTransition.framesLeft = 20;
+    sLakituDist = -600.f;
+    // Mario translates, turns and descends, but no keys means no orbit or zoom.
+    for (int i = 0; i < 120; i++) {
+        update_slide_camera(&camera);
+        assert_camera_orbit(initialYaw, 800.f);
+        playerCamera.faceAngle[1] += 0x300;
+        playerCamera.pos[0] += 38.f;
+        playerCamera.pos[1] -= 35.f;
+        playerCamera.pos[2] -= 23.f;
+    }
+    // Held keys turn in world space beyond the old +/-45-degree restriction.
+    pad.buttonDown = R_CBUTTONS;
+    for (int i = 0; i < 64; i++) update_slide_camera(&camera);
+    s16 chosenYaw = initialYaw + 0x4000;
+    assert_camera_orbit(chosenYaw, 800.f);
+    pad.buttonDown = 0;
+    for (int i = 0; i < 60; i++) {
+        playerCamera.faceAngle[1] -= 0x500;
+        playerCamera.pos[0] -= 10.f;
+        playerCamera.pos[2] += 20.f;
+        update_slide_camera(&camera);
+        assert_camera_orbit(chosenYaw, 800.f);
+    }
+    pad.buttonDown = L_CBUTTONS;
+    for (int i = 0; i < 256; i++) update_slide_camera(&camera);
+    assert_camera_orbit(chosenYaw, 800.f);
+    pad.buttonDown = 0;
+    pad.buttonPressed = D_CBUTTONS;
+    update_slide_camera(&camera);
+    pad.buttonPressed = 0;
+    for (int i = 0; i < 60; i++) update_slide_camera(&camera);
+    assert_camera_orbit(chosenYaw, 1100.f);
+
+    // Falling still follows Mario vertically without choosing a new angle/zoom.
+    sMarioGeometry.currFloorType = SURFACE_DEATH_PLANE;
+    playerCamera.pos[1] -= 200.f;
+    update_slide_camera(&camera);
+    assert_camera_orbit(chosenYaw, 1100.f);
+
+    // A restart starts behind the new heading, discarding the previous orbit.
+    reset_historical_slide_camera();
+    playerCamera.faceAngle[1] = -0x3000;
+    update_slide_camera(&camera);
+    assert_camera_orbit(playerCamera.faceAngle[1] + DEGREES(180), 800.f);
+}
+
 struct Sample { s16 intendedYaw, slideYaw, faceYaw; f32 vx, vz, speed, x, z; };
 static struct Sample reference[180];
 
@@ -162,6 +236,7 @@ static s16 trajectory(s16 viewOffset, u16 cameraButtons, s32 record) {
 }
 
 int main(void) {
+    check_manual_camera();
     // Even the first input frame must ignore the rendered camera's old angle.
     s16 views[] = {0, 0x2000, -0x2000, 0x7000, -0x7000};
     for (int i = 0; i < 5; i++) {
@@ -210,8 +285,9 @@ int main(void) {
     stick(32, 48);
     update_mario_joystick_inputs(m);
     assert(m->intendedYaw == (s16)(atan2s(-48, 32) + camera.yaw));
-    puts("Passed: first-frame/reset heading, gradual automatic follow, presentation pause, "
-         "independent camera views and identical 180-frame slide steering/braking/trajectories.");
+    puts("Passed: fully manual world-space camera orbit/zoom, stationary angle during Mario "
+         "motion/turning/descent, release stop, full rotations, reset, independent steering "
+         "reference and identical 180-frame slide steering/braking/trajectories.");
 }
 '''
 with tempfile.TemporaryDirectory(prefix='sm64-slide-steering-') as folder:

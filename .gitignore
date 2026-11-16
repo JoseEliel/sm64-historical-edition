@@ -87,6 +87,7 @@ sm64config.txt
 
 # macOS bullcrap directory settings file thats autocreated
 .DS_Store
+__pycache__/
 
 # Generated slides include locally extracted Mario glyphs.
 /session/rendered/

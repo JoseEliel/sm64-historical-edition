@@ -33,9 +33,10 @@
 
 #define CBUTTON_MASK (U_CBUTTONS | D_CBUTTONS | L_CBUTTONS | R_CBUTTONS)
 
-// Classroom variation of the slide camera. Keep its fast descent tracking,
-// while the second player chooses a bounded view to either side and its distance.
+// Classroom variation of the slide camera. Follow Mario's position, while the
+// second player owns its world-space orbit angle and distance.
 static s16 sHistoricalSlideYaw;
+static u8 sHistoricalSlideYawValid;
 static f32 sHistoricalSlideDistance = 800.f;
 static u8 sHistoricalSlideZoomedOut;
 static s16 sHistoricalSlideMovementYaw;
@@ -47,6 +48,7 @@ static s32 historical_slide_camera_active(void) {
 
 static void reset_historical_slide_camera(void) {
     sHistoricalSlideYaw = 0;
+    sHistoricalSlideYawValid = FALSE;
     sHistoricalSlideDistance = 800.f;
     sHistoricalSlideZoomedOut = FALSE;
     sHistoricalSlideMovementYawValid = FALSE;
@@ -73,8 +75,6 @@ static void update_historical_slide_camera_input(u16 held, u16 pressed) {
     s32 yaw = sHistoricalSlideYaw;
     if (held & L_CBUTTONS) yaw -= 0x100;
     if (held & R_CBUTTONS) yaw += 0x100;
-    if (yaw < -0x2000) yaw = -0x2000;
-    if (yaw > 0x2000) yaw = 0x2000;
     sHistoricalSlideYaw = yaw;
     if (pressed & D_CBUTTONS) sHistoricalSlideZoomedOut = !sHistoricalSlideZoomedOut;
     sHistoricalSlideDistance = approach_f32(sHistoricalSlideDistance,
@@ -2016,17 +2016,29 @@ s16 update_slide_camera(struct Camera *c) {
     s32 sharedCamera = historical_slide_camera_active();
 
     // Zoom in when inside the CCM shortcut
-    if (sStatusFlags & CAM_FLAG_CCM_SLIDE_SHORTCUT) {
+    if (sharedCamera) {
+        // Distance belongs to the keyboard operator, including during descent.
+        sLakituDist = 0.f;
+    } else if (sStatusFlags & CAM_FLAG_CCM_SLIDE_SHORTCUT) {
         sLakituDist = approach_f32(sLakituDist, -600.f, 20.f, 20.f);
     } else {
         sLakituDist = approach_f32(sLakituDist, 0.f, 20.f, 20.f);
     }
 
     if (sharedCamera) {
+        if (!sHistoricalSlideYawValid) {
+            sHistoricalSlideYaw = goalYaw;
+            sHistoricalSlideYawValid = TRUE;
+        }
         update_historical_slide_movement_yaw(sMarioCamState->faceAngle[1]);
         update_historical_slide_camera_input(gPlayer1Controller->buttonDown,
                                              gPlayer1Controller->buttonPressed);
-        goalYaw += sHistoricalSlideYaw;
+        // Do not let native follow interpolation or a mode transition rotate
+        // this view after the operator releases the keys.
+        sStatusFlags &= ~(CAM_FLAG_SMOOTH_MOVEMENT | CAM_FLAG_START_TRANSITION
+                          | CAM_FLAG_TRANSITION_OUT_OF_C_UP);
+        sStatusFlags |= CAM_FLAG_BLOCK_SMOOTH_MOVEMENT;
+        sModeTransition.framesLeft = 0;
     } else {
         // The original slide camera accepts no C-button requests.
         play_camera_buzz_if_cbutton();
@@ -2040,7 +2052,9 @@ s16 update_slide_camera(struct Camera *c) {
     maxCamDist = sharedCamera ? sHistoricalSlideDistance : 800.f;
 
     // In hoot mode, zoom further out and rotate faster
-    if (sMarioCamState->action == ACT_RIDING_HOOT) {
+    if (sharedCamera) {
+        camYaw = sHistoricalSlideYaw;
+    } else if (sMarioCamState->action == ACT_RIDING_HOOT) {
         maxCamDist = 1000.f;
         goalPitch = 0x2800;
         camera_approach_s16_symmetric_bool(&camYaw, goalYaw, 0x100);
@@ -2050,7 +2064,8 @@ s16 update_slide_camera(struct Camera *c) {
     camera_approach_s16_symmetric_bool(&camPitch, goalPitch, 0x100);
 
     // Hoot mode
-    if (sMarioCamState->action != ACT_RIDING_HOOT && sMarioGeometry.currFloorType == SURFACE_DEATH_PLANE) {
+    if (!sharedCamera && sMarioCamState->action != ACT_RIDING_HOOT
+        && sMarioGeometry.currFloorType == SURFACE_DEATH_PLANE) {
         vec3f_set_dist_and_angle(c->focus, pos, maxCamDist + sLakituDist, camPitch, camYaw);
         c->pos[0] = pos[0];
         c->pos[2] = pos[2];
@@ -2077,6 +2092,7 @@ s16 update_slide_camera(struct Camera *c) {
         vec3f_get_dist_and_angle(c->focus, c->pos, &distCamToFocus, &camPitch, &camYaw);
         if (distCamToFocus > maxCamDist + sLakituDist) {
             distCamToFocus = maxCamDist + sLakituDist;
+            if (sharedCamera) camYaw = sHistoricalSlideYaw;
             vec3f_set_dist_and_angle(c->focus, c->pos, distCamToFocus, camPitch, camYaw);
         }
     }

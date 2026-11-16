@@ -1,4 +1,5 @@
 #include <PR/ultratypes.h>
+#include "audio/external.h"
 
 #include "game/memory.h"
 #include "game/segment2.h"
@@ -31,6 +32,22 @@ s32 gGameOverFrameCounter;
 s32 gGameOverTableIndex;
 s16 gTitleZoomCounter;
 s32 gTitleFadeCounter;
+static s8 sHistoricalLogoActive;
+static s8 sHistoricalLogoImpactPlayed;
+
+void historical_logo_begin(void) {
+    sHistoricalLogoActive = TRUE;
+    sHistoricalLogoImpactPlayed = FALSE;
+}
+
+void historical_logo_end(void) {
+    sHistoricalLogoActive = FALSE;
+}
+
+s16 historical_logo_frame(void) {
+    // The title counter otherwise stays at its final value after the intro.
+    return sHistoricalLogoActive ? gTitleZoomCounter - 1 : -1;
+}
 
 // intro screen background display lists for each of four 80x20 textures
 const Gfx *introBackgroundDlRows[] = { title_screen_bg_dl_0A000130, title_screen_bg_dl_0A000148,
@@ -88,6 +105,11 @@ Gfx *geo_title_screen(s32 sp50, struct GraphNode *sp54, UNUSED void *context) {
     if (sp50 != 1) {
         gTitleZoomCounter = 0;
     } else if (sp50 == 1) {
+        if (sHistoricalLogoActive && !sHistoricalLogoImpactPlayed
+            && gTitleZoomCounter == HISTORICAL_LOGO_IMPACT) {
+            play_sound(SOUND_GENERAL_POUND_ROCK, gDefaultSoundArgs);
+            sHistoricalLogoImpactPlayed = TRUE;
+        }
         graphNode->flags = (graphNode->flags & 0xFF) | 0x100;
         scaleMat = alloc_display_list(sizeof(*scaleMat));
         displayList = alloc_display_list(4 * sizeof(*displayList));

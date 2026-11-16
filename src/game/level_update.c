@@ -1017,13 +1017,23 @@ s8 historical_reset_scene(void) {
     return TRUE;
 }
 
+static s8 historical_restart_shadow_scene(void) {
+    if (!historical_shadow_experiment_enabled() || gCurrLevelNum != LEVEL_BITDW
+        || gWarpTransition.isActive || sDelayedWarpOp != WARP_OP_NONE) return FALSE;
+
+    // Reload the yellow sliding platform along with Mario and the camera. A
+    // pose-only reset would leave its timing different in each shadow trial.
+    // Shadow visibility belongs to the lesson and survives the level reload.
+    sWarpDest.type = WARP_TYPE_NOT_WARPING;
+    warp_special(LEVEL_BITDW);
+    return TRUE;
+}
+
 static s8 historical_retry_missed_jump(void) {
-    // The Bowser comparison starts on platforms at y=1843. Once Mario has
-    // fallen below them, retry before he lands on the lower course or dies.
-    if (historical_shadow_experiment_enabled() && gCurrLevelNum == LEVEL_BITDW
-        && !gWarpTransition.isActive && sDelayedWarpOp == WARP_OP_NONE
-        && gMarioState->pos[1] < 1700.0f) {
-        return historical_reset_scene();
+    // The fenced approach is near y=974 and the moving platform is at y=1024.
+    // Retry a missed landing before falling through the rest of the course.
+    if (gMarioState->pos[1] < 800.0f) {
+        return historical_restart_shadow_scene();
     }
     return FALSE;
 }
@@ -1039,12 +1049,13 @@ s32 play_mode_normal(void) {
                && (gPlayer1Controller->buttonDown & L_TRIG)
                && !gWarpTransition.isActive && sDelayedWarpOp == WARP_OP_NONE) {
         historical_toggle_shadow();
-        historical_reset_scene();
+        if (!historical_restart_shadow_scene()) historical_reset_scene();
         return 0;
     } else if (gHistoricalMode
                && (gPlayer1Controller->buttonPressed & B_BUTTON)
                && (gPlayer1Controller->buttonDown & L_TRIG)
                && !gWarpTransition.isActive && sDelayedWarpOp == WARP_OP_NONE) {
+        if (historical_restart_shadow_scene()) return 0;
         if (historical_split_controls_enabled() && gCurrLevelNum == LEVEL_PSS) {
             // Manual restart has the same fresh-course behavior as a fall.
             sWarpDest.type = WARP_TYPE_NOT_WARPING;

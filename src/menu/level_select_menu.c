@@ -12,6 +12,7 @@
 #include "game/sound_init.h"
 #include "level_table.h"
 #include "menu/historical_menu.h"
+#include "menu/intro_geo.h"
 #include "seq_ids.h"
 #include "sm64.h"
 
@@ -160,6 +161,7 @@ s16 level_select_input_loop(void) {
 
 
 int intro_default(void) {
+    historical_logo_end();
 #ifndef VERSION_JP
     if (D_U_801A7C34 == 1) {
         play_sound(SOUND_MARIO_HELLO, gDefaultSoundArgs);
@@ -192,6 +194,7 @@ int intro_game_over(void) {
 }
 
 int intro_play_its_a_me_mario(void) {
+    historical_logo_begin();
     set_background_music(0, SEQ_SOUND_PLAYER, 0);
     play_sound(SOUND_MENU_COIN_ITS_A_ME_MARIO, gDefaultSoundArgs);
     return 1;

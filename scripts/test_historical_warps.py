@@ -2,6 +2,7 @@
 """Run the production delayed-warp flow without a window, gamepad or ROM assets."""
 from pathlib import Path
 import os
+import re
 import subprocess
 import tempfile
 
@@ -9,15 +10,15 @@ ROOT = Path(__file__).resolve().parents[1]
 LEVEL_SOURCE = (ROOT/'src/game/level_update.c').read_text()
 
 
-def function(signature):
-    start = LEVEL_SOURCE.index(signature)
-    opening = LEVEL_SOURCE.index('{', start)
+def function(signature, source=LEVEL_SOURCE):
+    start = source.index(signature)
+    opening = source.index('{', start)
     depth, end = 1, opening + 1
     while depth:
-        if LEVEL_SOURCE[end] == '{': depth += 1
-        elif LEVEL_SOURCE[end] == '}': depth -= 1
+        if source[end] == '{': depth += 1
+        elif source[end] == '}': depth -= 1
         end += 1
-    return LEVEL_SOURCE[start:end]
+    return source[start:end]
 
 
 # Reuse the source's private mode/warp constants as well as its function bodies.
@@ -138,22 +139,33 @@ int main(void) {
         assert(ordinaryWarps == 0 && savesReloaded == 0 && checkpoints == 0);
     }
 
-    // An ordinary missed jump retries promptly below the raised platform route.
+    // A missed yellow-platform landing reloads the whole course, including its motion phase.
     setup(WARP_OP_NONE, FALSE, LEVEL_BITDW); shadow = TRUE;
-    gMarioState->pos[1] = 1843.0f;
-    assert(!historical_retry_missed_jump() && retries == 0);
-    gMarioState->pos[1] = 1700.0f;
-    assert(!historical_retry_missed_jump() && retries == 0);
-    gMarioState->pos[1] = 1699.0f;
-    assert(historical_retry_missed_jump() && retries == 1);
+    gMarioState->pos[1] = 974.0f;
+    assert(!historical_retry_missed_jump());
+    gMarioState->pos[1] = 800.0f;
+    assert(!historical_retry_missed_jump());
+    gMarioState->pos[1] = 799.0f;
+    assert(historical_retry_missed_jump());
+    assert(sCurrPlayMode == PLAY_MODE_CHANGE_LEVEL && D_80339EE0 == LEVEL_BITDW);
+    assert(sWarpDest.type == WARP_TYPE_NOT_WARPING && retries == 0);
+
+    // Toggle and manual retry use the same production course-reload helper.
+    setup(WARP_OP_NONE, FALSE, LEVEL_BITDW); shadow = TRUE;
+    assert(historical_restart_shadow_scene());
+    assert(sCurrPlayMode == PLAY_MODE_CHANGE_LEVEL && D_80339EE0 == LEVEL_BITDW);
+    assert(sWarpDest.type == WARP_TYPE_NOT_WARPING && retries == 0);
+
+    setup(WARP_OP_NONE, FALSE, LEVEL_BITDW); shadow = TRUE;
+    gMarioState->pos[1] = 799.0f;
     gWarpTransition.isActive = TRUE;
-    assert(!historical_retry_missed_jump() && retries == 1);
+    assert(!historical_retry_missed_jump() && sCurrPlayMode == PLAY_MODE_NORMAL);
     gWarpTransition.isActive = FALSE; sDelayedWarpOp = WARP_OP_DEATH;
-    assert(!historical_retry_missed_jump() && retries == 1);
+    assert(!historical_retry_missed_jump() && sCurrPlayMode == PLAY_MODE_NORMAL);
     sDelayedWarpOp = WARP_OP_NONE; shadow = FALSE;
-    assert(!historical_retry_missed_jump() && retries == 1);
+    assert(!historical_retry_missed_jump() && sCurrPlayMode == PLAY_MODE_NORMAL);
     shadow = TRUE; gCurrLevelNum = LEVEL_WF;
-    assert(!historical_retry_missed_jump() && retries == 1);
+    assert(!historical_retry_missed_jump() && sCurrPlayMode == PLAY_MODE_NORMAL);
 
     // Without the classroom mode, deaths/falls/star exits keep their normal
     // castle warp, and game over reloads the save and uses the original route.
@@ -180,7 +192,7 @@ int main(void) {
     setup(WARP_OP_NONE, TRUE, LEVEL_PSS); initiate_delayed_warp();
     assert(sDelayedWarpTimer == 3 && dialogsReset == 0 && ordinaryWarps == 0);
 
-    puts("Passed: PSS/Bowser restarts, prompt missed-jump retry, transition guards and normal warp isolation.");
+    puts("Passed: PSS/Bowser restarts, whole-course missed-jump retry, transition guards and normal warp isolation.");
 }
 '''
 
@@ -189,9 +201,98 @@ with tempfile.TemporaryDirectory(prefix='sm64-warps-') as folder:
     binary = Path(folder)/'warps'
     source.write_text(prefix + constants + function('void warp_special(')
                       + function('void initiate_delayed_warp(')
+                      + function('static s8 historical_restart_shadow_scene(')
                       + function('static s8 historical_retry_missed_jump(') + checks)
     subprocess.run([os.environ.get('CC', 'cc'), '-std=c99',
                     '-D_LANGUAGE_C', '-DVERSION_US', '-DNON_MATCHING', '-DAVOID_UB',
                     '-Iinclude', '-Isrc', '-I.', '-Ibuild/us_pc',
                     str(source), '-o', str(binary)], cwd=ROOT, check=True)
+    subprocess.run([str(binary)], check=True)
+
+
+# The warp assertions above prove that every retry requests a fresh level. Run
+# the actual yellow-platform motion on a fresh object too: its initial delay,
+# extension, retraction and velocity must repeat after arbitrary prior motion.
+platform_line = next(line for line in (ROOT/'levels/bitdw/script.c').read_text().splitlines()
+                     if 'OBJECT(' in line and 'MODEL_BITDW_SLIDING_PLATFORM' in line)
+assert re.search(r'/\*pos\*/\s*-5728,\s*819,\s*-2151', platform_line)
+assert '0x03CE0000' in platform_line and 'bhvSlidingPlatform2' in platform_line
+platform_prefix = r'''
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+#include "sm64.h"
+#include "engine/math_util.h"
+#include "trig_tables.inc.c"
+#define POS_OP_SAVE_POSITION 0
+#define POS_OP_COMPUTE_VELOCITY 1
+#define POS_OP_RESTORE_POSITION 2
+static struct Object platform;
+#define o (&platform)
+static f32 sObjSavedPosX, sObjSavedPosY, sObjSavedPosZ;
+static void *segmented_to_virtual(const void *p) { return (void *)p; }
+static const Collision bits_seg7_collision_0701A9A0[1], bits_seg7_collision_0701AA0C[1];
+static const Collision bitfs_seg7_collision_07015714[1], bitfs_seg7_collision_07015768[1];
+static const Collision rr_seg7_collision_070295F8[1], rr_seg7_collision_0702967C[1];
+static const Collision bitdw_seg7_collision_0700F688[1];
+'''
+helpers = (ROOT/'src/game/obj_behaviors_2.c').read_text()
+platform_source = platform_prefix + '\n'.join([
+    function('static s32 clamp_f32(', helpers),
+    function('static void obj_set_dist_from_home(', helpers),
+    function('static BAD_RETURN(u32) obj_perform_position_op(', helpers),
+    (ROOT/'src/game/behaviors/sliding_platform_2.inc.c').read_text(),
+])
+platform_source += r'''
+static void fresh_course(void) {
+    memset(&platform, 0, sizeof(platform));
+    o->oHomeX = o->oPosX = -5728;
+    o->oHomeY = o->oPosY = 819;
+    o->oHomeZ = o->oPosZ = -2151;
+    o->oBehParams = 0x03CE0000;
+    bhv_sliding_plat_2_init();
+    assert(o->collisionData == bitdw_seg7_collision_0700F688);
+    assert(o->oBackAndForthPlatformUnkF8 == 700.0f);
+}
+static void frame(void) {
+    bhv_sliding_plat_2_loop();
+    o->oTimer++;
+}
+struct Sample { f32 x, y, z, vx, vz; s32 timer; };
+static struct Sample sample(void) {
+    return (struct Sample){o->oPosX, o->oPosY, o->oPosZ, o->oVelX, o->oVelZ, o->oTimer};
+}
+int main(void) {
+    struct Sample reference[240];
+    fresh_course();
+    f32 minX = o->oPosX, maxX = o->oPosX;
+    for (int i = 0; i < 240; i++) {
+        frame(); reference[i] = sample();
+        if (o->oPosX < minX) minX = o->oPosX;
+        if (o->oPosX > maxX) maxX = o->oPosX;
+        assert(o->oPosY == 819 && o->oPosZ == -2151);
+    }
+    assert(minX == -5728 && maxX == -5028);
+    assert(reference[20].x != reference[45].x);
+    int elapsed[] = {1, 20, 45, 73, 199};
+    for (unsigned j = 0; j < sizeof(elapsed)/sizeof(elapsed[0]); j++) {
+        for (int i = 0; i < elapsed[j]; i++) frame();
+        fresh_course();
+        for (int i = 0; i < 240; i++) {
+            frame(); struct Sample current = sample(), expected = reference[i];
+            assert(current.x == expected.x && current.y == expected.y && current.z == expected.z);
+            assert(current.vx == expected.vx && current.vz == expected.vz && current.timer == expected.timer);
+        }
+    }
+    puts("Passed: real yellow-platform behavior repeats identical 240-frame motion after fresh course loads.");
+}
+'''
+with tempfile.TemporaryDirectory(prefix='sm64-shadow-platform-') as folder:
+    source = Path(folder)/'platform.c'
+    binary = Path(folder)/'platform'
+    source.write_text(platform_source)
+    subprocess.run([os.environ.get('CC', 'cc'), '-std=c99',
+                    '-D_LANGUAGE_C', '-DVERSION_US', '-DNON_MATCHING', '-DAVOID_UB',
+                    '-Iinclude', '-Isrc', '-I.', '-Ibuild/us_pc',
+                    str(source), '-lm', '-o', str(binary)], cwd=ROOT, check=True)
     subprocess.run([str(binary)], check=True)

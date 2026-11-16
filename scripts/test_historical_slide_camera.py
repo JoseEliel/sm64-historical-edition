@@ -30,6 +30,7 @@ prefix = r'''
 #include "level_table.h"
 #include "surface_terrains.h"
 static s16 sHistoricalSlideYaw;
+static u8 sHistoricalSlideYawValid;
 static f32 sHistoricalSlideDistance = 800.f;
 static u8 sHistoricalSlideZoomedOut;
 static s16 sHistoricalSlideMovementYaw;
@@ -63,20 +64,20 @@ int main(void) {
     assert(!historical_slide_camera_active());
     split = 1;
 
-    // Held keys move the view gradually; prolonged holds cannot wrap the angle.
+    // Held keys orbit freely in either direction; a full turn wraps naturally.
     reset_historical_slide_camera();
     update_historical_slide_camera_input(L_CBUTTONS, L_CBUTTONS);
-    assert(sHistoricalSlideYaw < 0 && sHistoricalSlideYaw > -0x2000);
-    for (int i = 0; i < 1000; i++)
+    assert(sHistoricalSlideYaw == -0x100);
+    for (int i = 0; i < 255; i++)
         update_historical_slide_camera_input(L_CBUTTONS, 0);
-    assert(sHistoricalSlideYaw == -0x2000);
-    for (int i = 0; i < 1000; i++)
+    assert(sHistoricalSlideYaw == 0);
+    for (int i = 0; i < 64; i++)
         update_historical_slide_camera_input(R_CBUTTONS, 0);
-    assert(sHistoricalSlideYaw == 0x2000);
+    assert(sHistoricalSlideYaw == 0x4000);
     update_historical_slide_camera_input(L_CBUTTONS | R_CBUTTONS, 0);
-    assert(sHistoricalSlideYaw == 0x2000);
+    assert(sHistoricalSlideYaw == 0x4000);
     update_historical_slide_camera_input(0, 0);
-    assert(sHistoricalSlideYaw == 0x2000);
+    assert(sHistoricalSlideYaw == 0x4000);
 
     // Down toggles only on a new press, and distance changes without a hard cut.
     update_historical_slide_camera_input(D_CBUTTONS, D_CBUTTONS);
@@ -89,7 +90,7 @@ int main(void) {
     assert(!sHistoricalSlideZoomedOut && sHistoricalSlideDistance == 800.f);
     reset_historical_slide_camera();
     assert(sHistoricalSlideYaw == 0 && sHistoricalSlideDistance == 800.f
-        && !sHistoricalSlideZoomedOut);
+        && !sHistoricalSlideZoomedOut && !sHistoricalSlideYawValid);
 
     // The two players retain the same camera controls on the start platform
     // and special slippery surfaces; ordinary play keeps native mode routing.
@@ -104,7 +105,7 @@ int main(void) {
     slideCalls = normalCalls = 0;
     mode_slide_camera(&camera);
     assert(slideCalls == 0 && normalCalls == 1);
-    puts("Passed: slide-camera scope, held turn bounds, smooth zoom, reset and surface routing.");
+    puts("Passed: slide-camera scope, full-circle manual orbit, release stop, smooth zoom, reset and surface routing.");
 }
 '''
 with tempfile.TemporaryDirectory(prefix='sm64-slide-camera-') as folder:

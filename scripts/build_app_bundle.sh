@@ -21,6 +21,7 @@ cp "$exe_src" "$exe_dst"
 cp "$repo_dir/macos/Info.plist" "$app_dir/Contents/Info.plist"
 mkdir -p "$app_dir/Contents/Resources/session"
 cp "$repo_dir/session/rendered/"{page,play}-*.png "$app_dir/Contents/Resources/session/"
+cp "$repo_dir/session/rendered/historical-logo.png" "$app_dir/Contents/Resources/session/"
 
 dylibbundler -b -cd -x "$exe_dst" -d "$libs_dir"
 

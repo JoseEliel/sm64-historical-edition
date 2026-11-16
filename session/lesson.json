@@ -320,7 +320,7 @@
       "title": "You are Lakitu",
       "layout": "play",
       "body": [
-        "The original slide camera follows automatically. Here, a second player can adjust it.",
+        "The original slide camera follows automatically. Here, the keyboard player must turn it.",
         "Controller: steer and jump. Keyboard arrows: left/right for angle; down for distance.",
         "Reach the bottom together. Swap roles and try again."
       ],
@@ -332,8 +332,8 @@
         "interviews",
         "game"
       ],
-      "say": "One person steers Mario with the controller; the other adjusts the view with the physical keyboard arrow keys. Reach the bottom of the Princess’s Secret Slide together. The original slide camera follows the course automatically and does not normally accept these requests through most of the descent. Our classroom modification adds limited angle and distance adjustments to that following. Mario’s steering keeps its original reference even when the other player changes the view, so moving the camera does not turn him. This is our modification, not an original two-player mode. Falling off automatically restarts the course at the top. Hold L and press B to restart manually, then swap roles. Miyamoto welcomed spectators suggesting camera changes in his 1996 interview; here we give that participation its own controls.",
-      "notice": "Let the two players talk through the turns instead of narrating over them. Ask which view helped with the next action and what automatic following still did for them. Camera adjustments are bounded. Physical keyboard left/right/down control only Lakitu, regardless of saved bindings. Keyboard movement, keyboard up/first-person, and controller camera input are disabled. This separation applies on both Lakitu pages. During this experiment, left Shift + comma always restarts, and both Shift keys + Space always return to the slides. Lesson navigation and controls elsewhere remain normal.",
+      "say": "One person steers Mario with the controller; the other operates the view with the physical keyboard arrow keys. Reach the bottom of the Princess’s Secret Slide together. The original slide camera follows the course automatically. In our classroom modification the camera travels with Mario, but its horizontal angle stays where the keyboard operator leaves it. Left and right orbit all the way around; down changes the distance. Mario’s steering keeps its own reference, so moving the camera does not turn him. This is our modification, not an original two-player mode. Falling off automatically restarts the course at the top. Hold L and press B to restart manually, then swap roles. Miyamoto welcomed spectators suggesting camera changes in his 1996 interview; here we give that participation its own controls.",
+      "notice": "Let the two players talk through the turns instead of narrating over them. Ask what happened when the camera operator stopped turning, and which view helped with the next action. The camera follows position and height, but never turns itself in this experiment. Physical keyboard left/right/down control only Lakitu, regardless of saved bindings. Keyboard movement, keyboard up/first-person, and controller camera input are disabled. This separation applies on both Lakitu pages. During this experiment, left Shift + comma always restarts, and both Shift keys + Space always return to the slides. Lesson navigation and controls elsewhere remain normal.",
       "bridge": "Take the break here. Afterwards we will enter a development map and ask how these relationships were tested.",
       "subtitle": "Classroom camera experiment",
       "checkpoint": "secret_slide",
@@ -411,21 +411,21 @@
       "title": "Make the landing",
       "layout": "play",
       "body": [
-        "Cross the two raised platforms ahead. Get a feel for the jumps.",
-        "L + Z hides Mario’s shadow and returns you to the same start.",
-        "Try the same jumps again. What was harder about landing?"
+        "Jump onto the yellow moving platform, then up onto the stone block.",
+        "L + Z hides Mario’s shadow and restarts the same setup.",
+        "Repeat the jumps. What was harder about placing Mario on the narrow platform?"
       ],
-      "prompt": "What helped you place Mario on a small landing?",
+      "prompt": "What helped you line Mario up with the narrow landing?",
       "level": "LEVEL_BITDW",
       "scene": "Bowser in the Dark World · shadow comparison",
       "sources": [
         "game",
         "interviews"
       ],
-      "say": "Start on the raised platform in Bowser in the Dark World, facing the next two platforms. Jump across both; the second landing is higher. Give the player time to get a feel for the distance and hold the jump button for height. Hold L and press Z to hide only Mario’s shadow and reset to the same start, then attempt the same two jumps with the same player. We are testing the difficulty of placing Mario on a small surface while moving. Ask what felt harder about landing, and accept it if they noticed little difference. Movement, platforms and the starting view stay the same; hiding the shadow is our classroom modification. Miyamoto described changing the precision expected of jumps because judging depth was difficult.",
-      "notice": "Use the two raised static platforms, stopping after the second landing; there is no need to reach Bowser. A fall below this route automatically returns Mario to the starting platform. L + B repeats the current condition; L + Z switches the shadow and resets. The play strip identifies whether the shadow is visible or hidden. Keep the same player and jumps for the comparison. Ask what they corrected in the air, whether they overshot or fell short, and which other clues helped. Let the next player try the hidden-shadow condition first so practice is not always paired with hiding the shadow.",
+      "say": "Start on the fenced path facing the narrow yellow moving platform in Bowser in the Dark World. Jump onto the yellow platform, then onto the raised stone block beyond it. Give the player time to get a feel for the movement and landing. Hold L and press Z to hide only Mario’s shadow and restart the same setup, including the platform’s motion. Repeat with the same player. The landing is narrow across the direction of travel, so the player has to place Mario carefully in depth as well as clear the gap. Ask what felt harder about landing, and accept it if they noticed little difference. Hiding the shadow is our classroom modification. Miyamoto described changing the precision expected of jumps because judging depth was difficult.",
+      "notice": "Stop after reaching the stone block; there is no need to reach Bowser. Falling below this short route automatically reloads the setup. L + B repeats the current condition; L + Z switches the shadow and reloads. The yellow platform restarts its motion each time, including the first launch from this page. The play strip identifies the current shadow setting. Keep the same player and jumps for the comparison, and try to jump at a similar point in the platform’s motion. Ask whether they fell short, overshot, or missed across the narrow side. Let the next player try without the shadow first so practice is not always paired with hiding the shadow.",
       "bridge": "A shadow helps locate Mario relative to a landing. In a larger scene, the camera has several relationships to keep readable at once.",
-      "subtitle": "Two jumps, with and without a shadow",
+      "subtitle": "A narrow landing, with and without a shadow",
       "checkpoint": "bitdw_shadow",
       "experiment": "shadow"
     },

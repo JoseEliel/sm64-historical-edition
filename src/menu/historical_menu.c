@@ -29,6 +29,7 @@ static s16 sSceneWarmup = 0;
 static u16 sMenuButtonsDown = 0;
 static s8 sCheckpointPending = FALSE;
 static s8 sShadowHidden = FALSE;
+static s8 sShadowFreshCoursePending = FALSE;
 
 static void historical_select_slide(s32 index) {
     if (index >= 0 && index < HISTORICAL_SLIDE_COUNT && index != sHistoricalSlide) {
@@ -37,6 +38,8 @@ static void historical_select_slide(s32 index) {
         }
         sHistoricalSlide = index;
         sShadowHidden = FALSE;
+        sShadowFreshCoursePending =
+            sHistoricalSlides[index].experiment == HISTORICAL_EXPERIMENT_SHADOW;
         play_sound(SOUND_GENERAL_LEVEL_SELECT_CHANGE, gDefaultSoundArgs);
     }
 }
@@ -94,6 +97,12 @@ s32 historical_update_scene(void) {
         }
         play_sound(SOUND_MENU_STAR_SOUND, gDefaultSoundArgs);
         sHistoricalMenuVisible = FALSE;
+        if (sShadowFreshCoursePending) {
+            // Presentation warmup already moved the yellow platform. Start the
+            // first comparison from the same fresh course as a toggle/retry.
+            sShadowFreshCoursePending = FALSE;
+            return sHistoricalSlides[sHistoricalSlide].level;
+        }
         return 0;
     }
     // Let a newly loaded scene settle while keeping navigation responsive.
@@ -150,7 +159,7 @@ s8 historical_get_checkpoint(s16 pos[3], s16 angle[3]) {
         { -1328, 260, 4664, (s16)0x8000 },
         { 5632, 6144, -5631, (s16)0xC000 },
         { -6558, 0, 6464, 0x6000 },
-        { -1150, 1843, -100, 0x4000 },
+        { -6600, 974, -2150, 0x4000 },
     };
     const s16 *start = starts[slide->checkpoint];
     for (s32 i = 0; i < 3; i++) {
