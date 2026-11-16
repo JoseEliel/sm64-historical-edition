@@ -29,8 +29,37 @@
 #include "engine/graph_node.h"
 #include "level_table.h"
 #include "pc/configfile.h"
+#include "menu/historical_menu.h"
 
 #define CBUTTON_MASK (U_CBUTTONS | D_CBUTTONS | L_CBUTTONS | R_CBUTTONS)
+
+// Classroom variation of the slide camera. Keep its fast descent tracking,
+// while the second player chooses a bounded view to either side and its distance.
+static s16 sHistoricalSlideYaw;
+static f32 sHistoricalSlideDistance = 800.f;
+static u8 sHistoricalSlideZoomedOut;
+
+static s32 historical_slide_camera_active(void) {
+    return historical_split_controls_enabled() && gCurrLevelNum == LEVEL_PSS;
+}
+
+static void reset_historical_slide_camera(void) {
+    sHistoricalSlideYaw = 0;
+    sHistoricalSlideDistance = 800.f;
+    sHistoricalSlideZoomedOut = FALSE;
+}
+
+static void update_historical_slide_camera_input(u16 held, u16 pressed) {
+    s32 yaw = sHistoricalSlideYaw;
+    if (held & L_CBUTTONS) yaw -= 0x100;
+    if (held & R_CBUTTONS) yaw += 0x100;
+    if (yaw < -0x2000) yaw = -0x2000;
+    if (yaw > 0x2000) yaw = 0x2000;
+    sHistoricalSlideYaw = yaw;
+    if (pressed & D_CBUTTONS) sHistoricalSlideZoomedOut = !sHistoricalSlideZoomedOut;
+    sHistoricalSlideDistance = approach_f32(sHistoricalSlideDistance,
+        sHistoricalSlideZoomedOut ? 1100.f : 800.f, 20.f, 20.f);
+}
 
 /**
  * @file camera.c
@@ -1964,6 +1993,7 @@ s16 update_slide_camera(struct Camera *c) {
     UNUSED struct MarioState *marioState = &gMarioStates[0];
     s16 goalPitch = 0x1555;
     s16 goalYaw = sMarioCamState->faceAngle[1] + DEGREES(180);
+    s32 sharedCamera = historical_slide_camera_active();
 
     // Zoom in when inside the CCM shortcut
     if (sStatusFlags & CAM_FLAG_CCM_SLIDE_SHORTCUT) {
@@ -1972,15 +2002,21 @@ s16 update_slide_camera(struct Camera *c) {
         sLakituDist = approach_f32(sLakituDist, 0.f, 20.f, 20.f);
     }
 
-    // No C-Button input in this mode, notify the player with a buzzer
-    play_camera_buzz_if_cbutton();
+    if (sharedCamera) {
+        update_historical_slide_camera_input(gPlayer1Controller->buttonDown,
+                                             gPlayer1Controller->buttonPressed);
+        goalYaw += sHistoricalSlideYaw;
+    } else {
+        // The original slide camera accepts no C-button requests.
+        play_camera_buzz_if_cbutton();
+    }
 
     // Focus on Mario
     vec3f_copy(c->focus, sMarioCamState->pos);
     c->focus[1] += 50.f;
 
     vec3f_get_dist_and_angle(c->focus, c->pos, &distCamToFocus, &camPitch, &camYaw);
-    maxCamDist = 800.f;
+    maxCamDist = sharedCamera ? sHistoricalSlideDistance : 800.f;
 
     // In hoot mode, zoom further out and rotate faster
     if (sMarioCamState->action == ACT_RIDING_HOOT) {
@@ -2507,8 +2543,9 @@ static UNUSED void unused_mode_0f_camera(struct Camera *c) {
  * In this mode, the camera is always at the back of Mario, because Mario generally only moves forward.
  */
 void mode_slide_camera(struct Camera *c) {
-    if (sMarioGeometry.currFloorType == SURFACE_CLOSE_CAMERA ||
-        sMarioGeometry.currFloorType == SURFACE_NO_CAM_COL_SLIPPERY) {
+    if (!historical_slide_camera_active()
+        && (sMarioGeometry.currFloorType == SURFACE_CLOSE_CAMERA ||
+            sMarioGeometry.currFloorType == SURFACE_NO_CAM_COL_SLIPPERY)) {
         mode_lakitu_camera(c);
     } else {
         if (gPlayer1Controller->buttonPressed & U_CBUTTONS) {
@@ -3025,6 +3062,7 @@ void update_lakitu(struct Camera *c) {
 void update_camera(struct Camera *c) {
     UNUSED u8 unused[24];
 
+    if (!historical_slide_camera_active()) reset_historical_slide_camera();
     gCamera = c;
     update_camera_hud_status(c);
     if (c->cutscene == 0) {
@@ -3252,6 +3290,7 @@ void reset_camera(struct Camera *c) {
     UNUSED struct LinearTransitionPoint *start = &sModeInfo.transitionStart;
     UNUSED struct LinearTransitionPoint *end = &sModeInfo.transitionEnd;
 
+    reset_historical_slide_camera();
     gCamera = c;
     gCameraMovementFlags = 0;
     s2ndRotateFlags = 0;

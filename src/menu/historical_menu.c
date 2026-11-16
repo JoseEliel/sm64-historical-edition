@@ -14,8 +14,11 @@ struct HistoricalSlide {
     s16 level;
     u8 chapter;
     u8 tankControls;
+    u8 experiment;
+    u8 checkpoint;
     const char *page;
     const char *play;
+    const char *playHidden;
 };
 #include "historical_content.inc.h"
 
@@ -24,10 +27,16 @@ static s32 sHistoricalSlide = 0;
 static s8 sHistoricalMenuVisible = FALSE;
 static s16 sSceneWarmup = 0;
 static u16 sMenuButtonsDown = 0;
+static s8 sCheckpointPending = FALSE;
+static s8 sShadowHidden = FALSE;
 
 static void historical_select_slide(s32 index) {
     if (index >= 0 && index < HISTORICAL_SLIDE_COUNT && index != sHistoricalSlide) {
+        if (sHistoricalSlides[index].checkpoint != sHistoricalSlides[sHistoricalSlide].checkpoint) {
+            sCheckpointPending = TRUE;
+        }
         sHistoricalSlide = index;
+        sShadowHidden = FALSE;
         play_sound(SOUND_GENERAL_LEVEL_SELECT_CHANGE, gDefaultSoundArgs);
     }
 }
@@ -73,7 +82,16 @@ s32 historical_update_scene(void) {
     if (sHistoricalSlides[sHistoricalSlide].level != gCurrLevelNum) {
         return sHistoricalSlides[sHistoricalSlide].level;
     }
+    if (sCheckpointPending && sSceneWarmup == 0 && !gWarpTransition.isActive) {
+        historical_reset_scene();
+        sCheckpointPending = FALSE;
+    }
     if (pressed & A_BUTTON) {
+        // A quick press during the transition must still use the prepared start.
+        if (sCheckpointPending) {
+            historical_reset_scene();
+            sCheckpointPending = FALSE;
+        }
         play_sound(SOUND_MENU_STAR_SOUND, gDefaultSoundArgs);
         sHistoricalMenuVisible = FALSE;
         return 0;
@@ -93,17 +111,60 @@ void historical_open_menu(void) {
     sHistoricalMenuVisible = TRUE;
     sMenuButtonsDown = gPlayer1Controller->buttonDown;
 }
-void historical_level_ready(void) { sSceneWarmup = 20; }
+void historical_level_ready(void) {
+    sSceneWarmup = 20;
+    sCheckpointPending = historical_is_presenting();
+}
 s8 historical_is_presenting(void) { return gHistoricalMode && sHistoricalMenuVisible; }
 
 s8 historical_tank_controls_enabled(void) {
     return gHistoricalMode && !sHistoricalMenuVisible
+        && gCurrLevelNum == sHistoricalSlides[sHistoricalSlide].level
         && sHistoricalSlides[sHistoricalSlide].tankControls;
+}
+
+s8 historical_split_controls_enabled(void) {
+    return gHistoricalMode && !sHistoricalMenuVisible
+        && gCurrLevelNum == sHistoricalSlides[sHistoricalSlide].level
+        && sHistoricalSlides[sHistoricalSlide].experiment == HISTORICAL_EXPERIMENT_SPLIT;
+}
+
+s8 historical_shadow_experiment_enabled(void) {
+    return gHistoricalMode && !sHistoricalMenuVisible
+        && gCurrLevelNum == sHistoricalSlides[sHistoricalSlide].level
+        && sHistoricalSlides[sHistoricalSlide].experiment == HISTORICAL_EXPERIMENT_SHADOW;
+}
+
+s8 historical_mario_shadow_hidden(void) {
+    return historical_shadow_experiment_enabled() && sShadowHidden;
+}
+
+void historical_toggle_shadow(void) { sShadowHidden = !sShadowHidden; }
+
+s8 historical_get_checkpoint(s16 pos[3], s16 angle[3]) {
+    const struct HistoricalSlide *slide = &sHistoricalSlides[sHistoricalSlide];
+    if (!gHistoricalMode || gCurrLevelNum != slide->level || slide->checkpoint == 0) return FALSE;
+    // Positions use original level geometry; no extra platforms or objectives.
+    static const s16 starts[][4] = {
+        { 0, 0, 0, 0 },
+        { -1328, 260, 4664, (s16)0x8000 },
+        { 5632, 6144, -5631, (s16)0xC000 },
+        { -6558, 0, 6464, 0x6000 },
+        { 3600, 512, 3970, 0 },
+    };
+    const s16 *start = starts[slide->checkpoint];
+    for (s32 i = 0; i < 3; i++) {
+        pos[i] = start[i];
+        angle[i] = 0;
+    }
+    angle[1] = start[3];
+    return TRUE;
 }
 
 const char *historical_get_texture(void) {
     const struct HistoricalSlide *slide = &sHistoricalSlides[sHistoricalSlide];
     if (sHistoricalMenuVisible) return slide->page;
+    if (historical_mario_shadow_hidden() && slide->playHidden != NULL) return slide->playHidden;
     if (gHistoricalMode && gCurrLevelNum >= LEVEL_MIN) return slide->play;
     return NULL;
 }

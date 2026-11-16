@@ -6,6 +6,8 @@
 #include "gfx_dimensions.h"
 #include "main.h"
 #include "memory.h"
+#include "menu/historical_menu.h"
+#include "object_list_processor.h"
 #include "print.h"
 #include "rendering_graph_node.h"
 #include "shadow.h"
@@ -641,7 +643,13 @@ static void geo_process_shadow(struct GraphNodeShadow *node) {
     struct GraphNode *geo;
     Mtx *mtx;
 
-    if (gCurGraphNodeCamera != NULL && gCurGraphNodeObject != NULL) {
+    // Suppress only Mario's shadow display list. His model lives below this
+    // node, and held objects keep their own shadows while Mario is their owner.
+    s32 hideMarioShadow = historical_mario_shadow_hidden() && gMarioObject != NULL
+        && gCurGraphNodeObject == &gMarioObject->header.gfx
+        && gCurGraphNodeHeldObject == NULL;
+
+    if (gCurGraphNodeCamera != NULL && gCurGraphNodeObject != NULL && !hideMarioShadow) {
         if (gCurGraphNodeHeldObject != NULL) {
             get_pos_from_transform_mtx(shadowPos, gMatStack[gMatStackIndex],
                                        *gCurGraphNodeCamera->matrixPtr);

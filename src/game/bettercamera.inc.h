@@ -160,8 +160,8 @@ static s16 newcam_clamp(s16 value, s16 min, s16 max) {
 }
 
 void newcam_toggle(bool enabled) {
-    // force-disable if a demo is being played
-    if (gCurrDemoInput)
+    // Historical comparisons use original rules, regardless of saved preferences.
+    if (gCurrDemoInput || gHistoricalMode)
         enabled = false;
 
     if (enabled && !newcam_active) {
@@ -189,7 +189,7 @@ void newcam_init_settings(void) {
     newcam_panlevel     = newcam_clamp(configCameraPan, 0, 100);
     newcam_invertX      = (s16)configCameraInvertX;
     newcam_invertY      = (s16)configCameraInvertY;
-    newcam_mouse        = (u8)configCameraMouse;
+    newcam_mouse        = gHistoricalMode ? 0 : (u8)configCameraMouse;
     newcam_analogue     = (s16)configCameraAnalog;
     newcam_degrade      = (f32)configCameraDegrade;
 

@@ -3,6 +3,7 @@
 #include "macros.h"
 
 #include "../configfile.h"
+#include "menu/historical_menu.h"
 
 #include "controller_recorded_tas.h"
 #include "controller_keyboard.h"
@@ -56,8 +57,44 @@ void osContGetReadData(OSContPad *pad) {
     pad->ext_stick_y = 0;
     pad->errnum = 0;
 
+    const u16 cameraButtons = U_CBUTTONS | D_CBUTTONS | L_CBUTTONS | R_CBUTTONS;
+    const u16 returnButtons = L_TRIG | R_TRIG | START_BUTTON;
+    const u16 resetButtons = L_TRIG | B_BUTTON;
+    const s8 splitControls = historical_split_controls_enabled();
+
     for (size_t i = 0; i < sizeof(controller_implementations) / sizeof(struct ControllerAPI *); i++) {
-        controller_implementations[i]->read(pad);
+        if (!splitControls) {
+            // Preserve the original input precedence outside the shared experiment.
+            controller_implementations[i]->read(pad);
+            continue;
+        }
+
+        // Read each device separately so camera keys cannot overwrite Mario's stick,
+        // and gamepad camera buttons cannot leak into the keyboard operator's role.
+        OSContPad input = { 0 };
+        controller_implementations[i]->read(&input);
+        if (controller_implementations[i] == &controller_keyboard) {
+            // C-Up enters first-person look, which assigns camera aiming to
+            // Mario's stick. R changes camera modes. Keep the shared activity
+            // in the following Lakitu view so the two roles stay distinct.
+            u16 buttons = input.button & (L_CBUTTONS | R_CBUTTONS | D_CBUTTONS);
+            if ((input.button & returnButtons) == returnButtons) {
+                buttons = returnButtons;
+            } else if ((input.button & resetButtons) == resetButtons) {
+                buttons = resetButtons;
+            }
+            pad->button |= buttons;
+        } else {
+            input.button &= ~cameraButtons;
+            if ((input.button & returnButtons) != returnButtons) {
+                input.button &= ~R_TRIG;
+            }
+            pad->button |= input.button;
+            if (input.stick_x != 0 || input.stick_y != 0) {
+                pad->stick_x = input.stick_x;
+                pad->stick_y = input.stick_y;
+            }
+        }
     }
 }
 

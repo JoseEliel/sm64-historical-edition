@@ -16,6 +16,7 @@
 #include "save_file.h"
 #include "sound_init.h"
 #include "mario.h"
+#include "interaction.h"
 #include "camera.h"
 #include "object_list_processor.h"
 #include "ingame_menu.h"
@@ -830,6 +831,19 @@ void initiate_delayed_warp(void) {
     if (sDelayedWarpOp != WARP_OP_NONE && --sDelayedWarpTimer == 0) {
         reset_dialog_render_state();
 
+        if (historical_split_controls_enabled() && gCurrLevelNum == LEVEL_PSS
+            && (sDelayedWarpOp == WARP_OP_DEATH || sDelayedWarpOp == WARP_OP_WARP_FLOOR
+                || sDelayedWarpOp == WARP_OP_GAME_OVER || sDelayedWarpOp == WARP_OP_STAR_EXIT)) {
+            // A fresh run restores the slide's coins and timer too. Never send
+            // this shared experiment back through the castle after a fall.
+            sDelayedWarpOp = WARP_OP_NONE;
+            sWarpDest.type = WARP_TYPE_NOT_WARPING;
+            gMarioState->health = 0x880;
+            gMarioState->numLives = 4;
+            warp_special(LEVEL_PSS);
+            return;
+        }
+
         if (gDebugLevelSelect && (sDelayedWarpOp & WARP_OP_TRIGGERS_LEVEL_SELECT)) {
             warp_special(-9);
         } else if (gCurrDemoInput != NULL) {
@@ -967,20 +981,68 @@ void basic_update(UNUSED s16 *arg) {
 
 int gPressedStart = 0;
 
+s8 historical_reset_scene(void) {
+    Vec3s startPos, startAngle, savedPos, savedAngle;
+    if (!gCurrentArea || !gCurrentArea->camera || !gMarioObject
+        || gCurrentArea->index != 1 || !historical_get_checkpoint(startPos, startAngle)) return FALSE;
+
+    // Use the game's normal Mario initialization, without reloading or changing
+    // the level. This restores a repeatable body and view, not collected objects.
+    mario_stop_riding_and_holding(gMarioState);
+    vec3s_copy(savedPos, gMarioSpawnInfo->startPos);
+    vec3s_copy(savedAngle, gMarioSpawnInfo->startAngle);
+    vec3s_copy(gMarioSpawnInfo->startPos, startPos);
+    vec3s_copy(gMarioSpawnInfo->startAngle, startAngle);
+    init_mario();
+    vec3s_copy(gMarioSpawnInfo->startPos, savedPos);
+    vec3s_copy(gMarioSpawnInfo->startAngle, savedAngle);
+    gMarioState->health = 0x880;
+    gMarioState->numLives = 4;
+    gMarioObject->platform = NULL;
+    set_mario_action(gMarioState, ACT_IDLE, 0);
+    gPlayer1Controller->buttonPressed = 0;
+    gPlayer1Controller->buttonDown = 0;
+    gPlayer1Controller->stickX = gPlayer1Controller->stickY = gPlayer1Controller->stickMag = 0;
+    gMarioState->controller->rawStickX = gMarioState->controller->rawStickY = 0;
+    level_control_timer(TIMER_CONTROL_HIDE);
+    cam_select_alt_mode(CAM_SELECTION_MARIO);
+    set_cam_angle(CAM_ANGLE_LAKITU);
+    gCurrentArea->camera->mode = gCurrentArea->camera->defMode;
+    reset_camera(gCurrentArea->camera);
+    // Initialize the pose and camera before freezing a presentation page.
+    area_update_objects();
+    update_hud_values();
+    update_camera(gCurrentArea->camera);
+    return TRUE;
+}
+
 s32 play_mode_normal(void) {
     if (gHistoricalMode
         && (gPlayer1Controller->buttonPressed & START_BUTTON)
         && (gPlayer1Controller->buttonDown & (L_TRIG | R_TRIG)) == (L_TRIG | R_TRIG)) {
         historical_open_menu();
         return 0;
-    } else if (gHistoricalMode && gCurrLevelNum == LEVEL_UNKNOWN_2
+    } else if (historical_shadow_experiment_enabled()
+               && (gPlayer1Controller->buttonPressed & Z_TRIG)
+               && (gPlayer1Controller->buttonDown & L_TRIG)
+               && !gWarpTransition.isActive && sDelayedWarpOp == WARP_OP_NONE) {
+        historical_toggle_shadow();
+        historical_reset_scene();
+        return 0;
+    } else if (gHistoricalMode
                && (gPlayer1Controller->buttonPressed & B_BUTTON)
                && (gPlayer1Controller->buttonDown & L_TRIG)
                && !gWarpTransition.isActive && sDelayedWarpOp == WARP_OP_NONE) {
-        // The recovered test map has hazards and unfinished collision. Give
-        // the next student a repeatable starting point using the normal warp
-        // path, which resets movement state and the camera together.
-        initiate_warp(LEVEL_UNKNOWN_2, 1, 0x0A, 0);
+        if (historical_split_controls_enabled() && gCurrLevelNum == LEVEL_PSS) {
+            // Manual restart has the same fresh-course behavior as a fall.
+            sWarpDest.type = WARP_TYPE_NOT_WARPING;
+            warp_special(LEVEL_PSS);
+            return 0;
+        }
+        if (historical_reset_scene()) return 0;
+        if (gCurrLevelNum == LEVEL_UNKNOWN_2) {
+            initiate_warp(LEVEL_UNKNOWN_2, 1, 0x0A, 0);
+        }
     }
 
     if (gCurrDemoInput != NULL) {
@@ -1256,6 +1318,10 @@ s32 init_level(void) {
 
     if (gMarioState->action == ACT_INTRO_CUTSCENE) {
         sound_banks_disable(2, 0x0330);
+    }
+
+    if (historical_split_controls_enabled() && gCurrLevelNum == LEVEL_PSS) {
+        historical_reset_scene();
     }
 
     return 1;
