@@ -47,7 +47,7 @@ static void play(void) {
 
 int main(void) {
     assert(HISTORICAL_SLIDE_COUNT == 18);
-    int splitPage = -1, shadowPage = -1, tankPage = -1;
+    int splitPage = -1, splitCount = 0, shadowPage = -1, tankPage = -1;
     for (int i = 0; i < HISTORICAL_SLIDE_COUNT; i++) {
         present(i);
         assert(!historical_split_controls_enabled());
@@ -60,7 +60,7 @@ int main(void) {
         assert(historical_shadow_experiment_enabled() ==
                (sHistoricalSlides[i].experiment == HISTORICAL_EXPERIMENT_SHADOW));
         assert(historical_tank_controls_enabled() == sHistoricalSlides[i].tankControls);
-        if (historical_split_controls_enabled()) { assert(splitPage == -1); splitPage = i; }
+        if (historical_split_controls_enabled()) { splitPage = i; splitCount++; }
         if (historical_shadow_experiment_enabled()) { assert(shadowPage == -1); shadowPage = i; }
         if (historical_tank_controls_enabled()) { assert(tankPage == -1); tankPage = i; }
 
@@ -72,6 +72,14 @@ int main(void) {
         assert(!historical_get_checkpoint(preparedPos, preparedAngle));
     }
     assert(splitPage >= 0 && shadowPage >= 0 && tankPage >= 0);
+    assert(splitCount == 2);
+    // Both Lakitu pages activate the same role split and prepared slide.
+    for (int i = 8; i <= 9; i++) {
+        present(i); play();
+        assert(gCurrLevelNum == LEVEL_PSS && historical_split_controls_enabled());
+        assert(historical_get_checkpoint(preparedPos, preparedAngle));
+        assert(preparedPos[0] == 5632 && preparedPos[1] == 6144 && preparedPos[2] == -5631);
+    }
 
     // Initializing a scene prepares its checkpoint after warmup, exactly once.
     present(splitPage); historical_level_ready(); resets = 0;
@@ -93,8 +101,14 @@ int main(void) {
     // Shadow state is visible in the play strip, hidden while presenting, and
     // cleared when leaving the experiment. Re-entering starts with a shadow.
     present(shadowPage); play();
+    assert(gCurrLevelNum == LEVEL_BITDW);
+    assert(historical_get_checkpoint(preparedPos, preparedAngle));
+    assert(preparedPos[0] == -1150 && preparedPos[1] == 1843 && preparedPos[2] == -100);
+    assert(preparedAngle[1] == 0x4000);
     assert(!historical_mario_shadow_hidden());
     historical_toggle_shadow(); assert(historical_mario_shadow_hidden());
+    historical_reset_scene(); assert(historical_mario_shadow_hidden());
+    historical_level_ready(); assert(historical_mario_shadow_hidden());
     assert(strcmp(historical_get_texture(), sHistoricalSlides[shadowPage].playHidden) == 0);
     historical_open_menu(); assert(!historical_mario_shadow_hidden());
     assert(strcmp(historical_get_texture(), sHistoricalSlides[shadowPage].page) == 0);

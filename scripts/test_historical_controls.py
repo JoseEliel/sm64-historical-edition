@@ -36,6 +36,8 @@ prefix = r'''
 static int tank = 1;
 struct CheatList Cheats;
 s8 historical_tank_controls_enabled(void) { return tank; }
+s8 historical_split_controls_enabled(void) { return FALSE; }
+s16 historical_slide_movement_yaw(s16 marioYaw) { assert(0); return 0; }
 s16 atan2s(f32 y, f32 x) { return 0x1234; }
 void apply_slope_accel(struct MarioState *m) { /* flat floor */ }
 '''

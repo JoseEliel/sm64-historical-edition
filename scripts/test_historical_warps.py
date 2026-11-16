@@ -35,8 +35,12 @@ prefix = r'''
 #include "game/ingame_menu.h"
 #include "audio/external.h"
 
-static s8 split;
+static s8 split, shadow;
 s8 historical_split_controls_enabled(void) { return split; }
+s8 historical_shadow_experiment_enabled(void) { return shadow; }
+static int retries;
+s8 historical_reset_scene(void) { retries++; return TRUE; }
+struct WarpTransition gWarpTransition;
 struct MarioState gMarioStates[1];
 struct MarioState *gMarioState = &gMarioStates[0];
 struct WarpDest sWarpDest;
@@ -76,6 +80,9 @@ void level_set_transition(s16 length, void (*update)(s16 *)) {
 checks = r'''
 static void setup(s16 op, s8 experiment, s16 level) {
     split = experiment;
+    shadow = FALSE;
+    retries = 0;
+    gWarpTransition = (struct WarpTransition){0};
     gCurrLevelNum = level;
     gCurrDemoInput = NULL;
     gDebugLevelSelect = FALSE;
@@ -120,6 +127,34 @@ int main(void) {
         assert(dialogsReset == 1 && sDelayedWarpTimer == 0);
     }
 
+    // Bowser's shadow comparison also stays in the course after any normal
+    // failure or star exit, rather than losing its prepared starting point.
+    for (unsigned i = 0; i < sizeof(restartOps)/sizeof(restartOps[0]); i++) {
+        setup(restartOps[i], FALSE, LEVEL_BITDW); shadow = TRUE;
+        finish_delay();
+        assert(sDelayedWarpOp == WARP_OP_NONE && sWarpDest.type == WARP_TYPE_NOT_WARPING);
+        assert(gMarioState->health == 0x880 && gMarioState->numLives == 4);
+        assert(sCurrPlayMode == PLAY_MODE_CHANGE_LEVEL && D_80339EE0 == LEVEL_BITDW);
+        assert(ordinaryWarps == 0 && savesReloaded == 0 && checkpoints == 0);
+    }
+
+    // An ordinary missed jump retries promptly below the raised platform route.
+    setup(WARP_OP_NONE, FALSE, LEVEL_BITDW); shadow = TRUE;
+    gMarioState->pos[1] = 1843.0f;
+    assert(!historical_retry_missed_jump() && retries == 0);
+    gMarioState->pos[1] = 1700.0f;
+    assert(!historical_retry_missed_jump() && retries == 0);
+    gMarioState->pos[1] = 1699.0f;
+    assert(historical_retry_missed_jump() && retries == 1);
+    gWarpTransition.isActive = TRUE;
+    assert(!historical_retry_missed_jump() && retries == 1);
+    gWarpTransition.isActive = FALSE; sDelayedWarpOp = WARP_OP_DEATH;
+    assert(!historical_retry_missed_jump() && retries == 1);
+    sDelayedWarpOp = WARP_OP_NONE; shadow = FALSE;
+    assert(!historical_retry_missed_jump() && retries == 1);
+    shadow = TRUE; gCurrLevelNum = LEVEL_WF;
+    assert(!historical_retry_missed_jump() && retries == 1);
+
     // Without the classroom mode, deaths/falls/star exits keep their normal
     // castle warp, and game over reloads the save and uses the original route.
     for (unsigned i = 0; i < sizeof(restartOps)/sizeof(restartOps[0]); i++) {
@@ -138,12 +173,14 @@ int main(void) {
     // The special restart is limited to this level and these outcomes.
     setup(WARP_OP_DEATH, TRUE, LEVEL_WF); finish_delay();
     assert(ordinaryWarps == 1 && gMarioState->health == 0x100);
+    setup(WARP_OP_DEATH, FALSE, LEVEL_BITDW); finish_delay();
+    assert(ordinaryWarps == 1 && gMarioState->health == 0x100);
     setup(WARP_OP_TELEPORT, TRUE, LEVEL_PSS); finish_delay();
     assert(ordinaryWarps == 1 && checkpoints == 1 && gMarioState->health == 0x100);
     setup(WARP_OP_NONE, TRUE, LEVEL_PSS); initiate_delayed_warp();
     assert(sDelayedWarpTimer == 3 && dialogsReset == 0 && ordinaryWarps == 0);
 
-    puts("Passed: timed PSS death/fall/game-over/star restarts, health/lives reset, and original warp isolation.");
+    puts("Passed: PSS/Bowser restarts, prompt missed-jump retry, transition guards and normal warp isolation.");
 }
 '''
 
@@ -151,7 +188,8 @@ with tempfile.TemporaryDirectory(prefix='sm64-warps-') as folder:
     source = Path(folder)/'warps.c'
     binary = Path(folder)/'warps'
     source.write_text(prefix + constants + function('void warp_special(')
-                      + function('void initiate_delayed_warp(') + checks)
+                      + function('void initiate_delayed_warp(')
+                      + function('static s8 historical_retry_missed_jump(') + checks)
     subprocess.run([os.environ.get('CC', 'cc'), '-std=c99',
                     '-D_LANGUAGE_C', '-DVERSION_US', '-DNON_MATCHING', '-DAVOID_UB',
                     '-Iinclude', '-Isrc', '-I.', '-Ibuild/us_pc',

@@ -32,6 +32,8 @@ prefix = r'''
 static s16 sHistoricalSlideYaw;
 static f32 sHistoricalSlideDistance = 800.f;
 static u8 sHistoricalSlideZoomedOut;
+static s16 sHistoricalSlideMovementYaw;
+static u8 sHistoricalSlideMovementYawValid;
 static s32 split;
 s16 gCurrLevelNum;
 static struct Controller pad;

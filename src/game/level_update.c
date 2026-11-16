@@ -831,16 +831,17 @@ void initiate_delayed_warp(void) {
     if (sDelayedWarpOp != WARP_OP_NONE && --sDelayedWarpTimer == 0) {
         reset_dialog_render_state();
 
-        if (historical_split_controls_enabled() && gCurrLevelNum == LEVEL_PSS
+        if (((historical_split_controls_enabled() && gCurrLevelNum == LEVEL_PSS)
+             || (historical_shadow_experiment_enabled() && gCurrLevelNum == LEVEL_BITDW))
             && (sDelayedWarpOp == WARP_OP_DEATH || sDelayedWarpOp == WARP_OP_WARP_FLOOR
                 || sDelayedWarpOp == WARP_OP_GAME_OVER || sDelayedWarpOp == WARP_OP_STAR_EXIT)) {
-            // A fresh run restores the slide's coins and timer too. Never send
-            // this shared experiment back through the castle after a fall.
+            // Keep both repeatable experiments in their course after a fall.
+            // A fresh run restores the slide's coins and timer too.
             sDelayedWarpOp = WARP_OP_NONE;
             sWarpDest.type = WARP_TYPE_NOT_WARPING;
             gMarioState->health = 0x880;
             gMarioState->numLives = 4;
-            warp_special(LEVEL_PSS);
+            warp_special(gCurrLevelNum);
             return;
         }
 
@@ -1016,6 +1017,17 @@ s8 historical_reset_scene(void) {
     return TRUE;
 }
 
+static s8 historical_retry_missed_jump(void) {
+    // The Bowser comparison starts on platforms at y=1843. Once Mario has
+    // fallen below them, retry before he lands on the lower course or dies.
+    if (historical_shadow_experiment_enabled() && gCurrLevelNum == LEVEL_BITDW
+        && !gWarpTransition.isActive && sDelayedWarpOp == WARP_OP_NONE
+        && gMarioState->pos[1] < 1700.0f) {
+        return historical_reset_scene();
+    }
+    return FALSE;
+}
+
 s32 play_mode_normal(void) {
     if (gHistoricalMode
         && (gPlayer1Controller->buttonPressed & START_BUTTON)
@@ -1044,6 +1056,8 @@ s32 play_mode_normal(void) {
             initiate_warp(LEVEL_UNKNOWN_2, 1, 0x0A, 0);
         }
     }
+
+    if (historical_retry_missed_jump()) return 0;
 
     if (gCurrDemoInput != NULL) {
         print_intro_text();
@@ -1320,7 +1334,8 @@ s32 init_level(void) {
         sound_banks_disable(2, 0x0330);
     }
 
-    if (historical_split_controls_enabled() && gCurrLevelNum == LEVEL_PSS) {
+    if ((historical_split_controls_enabled() && gCurrLevelNum == LEVEL_PSS)
+        || (historical_shadow_experiment_enabled() && gCurrLevelNum == LEVEL_BITDW)) {
         historical_reset_scene();
     }
 

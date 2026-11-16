@@ -9,8 +9,25 @@
 
 #include "../configfile.h"
 #include "controller_keyboard.h"
+#include "menu/historical_menu.h"
 
 static int keyboard_buttons_down;
+static int keyboard_shared_buttons_down;
+
+// These are physical scancodes, independent of the player's saved bindings.
+// In the shared slide, the keyboard belongs to Lakitu and the gamepad to Mario.
+static int keyboard_shared_scancode(int scancode) {
+    switch (scancode) {
+        case 0x014B: return L_CBUTTONS; // Left arrow
+        case 0x014D: return R_CBUTTONS; // Right arrow
+        case 0x0150: return D_CBUTTONS; // Down arrow
+        case 0x002A: return L_TRIG; // Left Shift: facilitator shortcuts only
+        case 0x0036: return R_TRIG; // Right Shift
+        case 0x0039: return START_BUTTON; // Space
+        case 0x0033: return B_BUTTON; // Comma
+        default: return 0;
+    }
+}
 
 #define MAX_KEYBINDS 64
 static int keyboard_mapping[MAX_KEYBINDS][2];
@@ -31,20 +48,23 @@ static int keyboard_map_scancode(int scancode) {
 bool keyboard_on_key_down(int scancode) {
     int mapped = keyboard_map_scancode(scancode);
     keyboard_buttons_down |= mapped;
+    keyboard_shared_buttons_down |= keyboard_shared_scancode(scancode);
     keyboard_lastkey = scancode;
-    return mapped != 0;
+    return mapped != 0 || (historical_split_controls_enabled() && keyboard_shared_scancode(scancode));
 }
 
 bool keyboard_on_key_up(int scancode) {
     int mapped = keyboard_map_scancode(scancode);
     keyboard_buttons_down &= ~mapped;
+    keyboard_shared_buttons_down &= ~keyboard_shared_scancode(scancode);
     if (keyboard_lastkey == (u32) scancode)
         keyboard_lastkey = VK_INVALID;
-    return mapped != 0;
+    return mapped != 0 || (historical_split_controls_enabled() && keyboard_shared_scancode(scancode));
 }
 
 void keyboard_on_all_keys_up(void) {
     keyboard_buttons_down = 0;
+    keyboard_shared_buttons_down = 0;
 }
 
 static void keyboard_add_binds(int mask, unsigned int *scancode) {
@@ -86,6 +106,18 @@ static void keyboard_init(void) {
 }
 
 static void keyboard_read(OSContPad *pad) {
+    if (historical_split_controls_enabled()) {
+        const u16 leave = L_TRIG | R_TRIG | START_BUTTON;
+        const u16 restart = L_TRIG | B_BUTTON;
+        if ((keyboard_shared_buttons_down & leave) == leave) {
+            pad->button |= leave;
+        } else if ((keyboard_shared_buttons_down & restart) == restart) {
+            pad->button |= restart;
+        } else {
+            pad->button |= keyboard_shared_buttons_down & (L_CBUTTONS | R_CBUTTONS | D_CBUTTONS);
+        }
+        return;
+    }
     pad->button |= keyboard_buttons_down;
     const u32 xstick = keyboard_buttons_down & STICK_XMASK;
     const u32 ystick = keyboard_buttons_down & STICK_YMASK;

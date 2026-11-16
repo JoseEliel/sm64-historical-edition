@@ -38,6 +38,8 @@
 static s16 sHistoricalSlideYaw;
 static f32 sHistoricalSlideDistance = 800.f;
 static u8 sHistoricalSlideZoomedOut;
+static s16 sHistoricalSlideMovementYaw;
+static u8 sHistoricalSlideMovementYawValid;
 
 static s32 historical_slide_camera_active(void) {
     return historical_split_controls_enabled() && gCurrLevelNum == LEVEL_PSS;
@@ -47,6 +49,24 @@ static void reset_historical_slide_camera(void) {
     sHistoricalSlideYaw = 0;
     sHistoricalSlideDistance = 800.f;
     sHistoricalSlideZoomedOut = FALSE;
+    sHistoricalSlideMovementYawValid = FALSE;
+}
+
+// Keep the automatic follow direction for Mario's movement separate from the
+// other player's view. Initialize from Mario, including the first input frame
+// after a warp, rather than copying a camera that may already have been turned.
+s16 historical_slide_movement_yaw(s16 marioYaw) {
+    if (!sHistoricalSlideMovementYawValid) {
+        sHistoricalSlideMovementYaw = marioYaw + DEGREES(180);
+        sHistoricalSlideMovementYawValid = TRUE;
+    }
+    return sHistoricalSlideMovementYaw;
+}
+
+static void update_historical_slide_movement_yaw(s16 marioYaw) {
+    historical_slide_movement_yaw(marioYaw);
+    camera_approach_s16_symmetric_bool(&sHistoricalSlideMovementYaw,
+                                      marioYaw + DEGREES(180), 0x80);
 }
 
 static void update_historical_slide_camera_input(u16 held, u16 pressed) {
@@ -2003,6 +2023,7 @@ s16 update_slide_camera(struct Camera *c) {
     }
 
     if (sharedCamera) {
+        update_historical_slide_movement_yaw(sMarioCamState->faceAngle[1]);
         update_historical_slide_camera_input(gPlayer1Controller->buttonDown,
                                              gPlayer1Controller->buttonPressed);
         goalYaw += sHistoricalSlideYaw;

@@ -311,7 +311,9 @@
       ],
       "say": "The original introduction presents Lakitu as a camera operator following Mario. Our teaching build skips that introduction, but its idea matters: the view has a job, and someone appears to be doing it. The instruction booklet asks the player to help choose the view. Moving a character and seeing that movement become two related activities.",
       "notice": "Ask whether the metaphor also explains the moments when the camera cannot go where the player wants.",
-      "bridge": "On the next page, we will split those jobs between two people and try the Princess's Secret Slide: Mario on the controller and Lakitu on the keyboard."
+      "bridge": "Next, we split those jobs between two people on the Princess’s Secret Slide: Mario on the controller and Lakitu on the keyboard. Both pages use the same experiment, so either can launch it.",
+      "experiment": "split",
+      "checkpoint": "secret_slide"
     },
     {
       "chapter": 4,
@@ -319,7 +321,7 @@
       "layout": "play",
       "body": [
         "The original slide camera follows automatically. Here, a second player can adjust it.",
-        "Controller: steer and jump. Keyboard left/right: angle; down: distance.",
+        "Controller: steer and jump. Keyboard arrows: left/right for angle; down for distance.",
         "Reach the bottom together. Swap roles and try again."
       ],
       "prompt": "What could your partner help you see before the next turn?",
@@ -330,8 +332,8 @@
         "interviews",
         "game"
       ],
-      "say": "One person steers Mario with the controller; the other adjusts the view with keyboard left/right and down. Reach the bottom of the Princess's Secret Slide together. The original slide camera follows the course automatically and does not normally accept these requests through most of the descent. For this classroom experiment, we have added limited angle and distance adjustments to that automatic following. This is our modification, not an original two-player mode. Falling off automatically restarts the course at the top. Hold L and press B to restart manually, then swap roles. Miyamoto welcomed spectators suggesting camera changes in his 1996 interview; here we give that participation its own controls.",
-      "notice": "Let the two players talk through the turns instead of narrating over them. Ask which view helped with the next action and what automatic following still did for them. Angle and distance adjustments have limits. Keyboard movement, the keyboard up/first-person request, and controller camera inputs are disabled during this experiment; lesson navigation remains normal. Default keyboard reset: left Shift + comma. Return to slides: both Shift keys + Space.",
+      "say": "One person steers Mario with the controller; the other adjusts the view with the physical keyboard arrow keys. Reach the bottom of the Princess’s Secret Slide together. The original slide camera follows the course automatically and does not normally accept these requests through most of the descent. Our classroom modification adds limited angle and distance adjustments to that following. Mario’s steering keeps its original reference even when the other player changes the view, so moving the camera does not turn him. This is our modification, not an original two-player mode. Falling off automatically restarts the course at the top. Hold L and press B to restart manually, then swap roles. Miyamoto welcomed spectators suggesting camera changes in his 1996 interview; here we give that participation its own controls.",
+      "notice": "Let the two players talk through the turns instead of narrating over them. Ask which view helped with the next action and what automatic following still did for them. Camera adjustments are bounded. Physical keyboard left/right/down control only Lakitu, regardless of saved bindings. Keyboard movement, keyboard up/first-person, and controller camera input are disabled. This separation applies on both Lakitu pages. During this experiment, left Shift + comma always restarts, and both Shift keys + Space always return to the slides. Lesson navigation and controls elsewhere remain normal.",
       "bridge": "Take the break here. Afterwards we will enter a development map and ask how these relationships were tested.",
       "subtitle": "Classroom camera experiment",
       "checkpoint": "secret_slide",
@@ -406,25 +408,25 @@
     },
     {
       "chapter": 6,
-      "title": "Where will Mario land?",
+      "title": "Make the landing",
       "layout": "play",
       "body": [
-        "Jump from the low ledge onto the grass. Predict where Mario will land.",
-        "L + Z switches his shadow on/off and returns you to the same start.",
-        "Repeat with the same player and view. Which clue did you use instead?"
+        "Cross the two raised platforms ahead. Get a feel for the jumps.",
+        "L + Z hides Mario’s shadow and returns you to the same start.",
+        "Try the same jumps again. What was harder about landing?"
       ],
-      "prompt": "What changed your confidence—even if you made both jumps?",
-      "level": "LEVEL_WF",
-      "scene": "Whomp's Fortress · shadow comparison",
+      "prompt": "What helped you place Mario on a small landing?",
+      "level": "LEVEL_BITDW",
+      "scene": "Bowser in the Dark World · shadow comparison",
       "sources": [
         "game",
         "interviews"
       ],
-      "say": "Begin with the shadow visible. Ask the player and the room to predict the landing on the grass below the low ledge, then try the jump. Hold L and press Z to hide only Mario’s shadow and reset to the same start. Repeat with the same player. Movement, scenery and the camera setup stay the same; this is our classroom modification. We are looking for what students use to judge depth, not trying to prove that every jump becomes harder. Miyamoto described changing the precision expected of jumps because judging depth was difficult.",
-      "notice": "Give the player a short practice attempt first, then compare both conditions. L + B repeats the same condition; L + Z switches shadow condition and resets. If the difference is subtle, ask about confidence and alternative clues such as overlap, apparent size or camera angle. Try the opposite order with the next player. The play strip identifies whether the shadow is visible or hidden.",
-      "bridge": "A shadow can help with one relationship. In a larger scene, the camera has several relationships to keep readable at once.",
-      "subtitle": "A classroom experiment with one visual clue",
-      "checkpoint": "wf_shadow",
+      "say": "Start on the raised platform in Bowser in the Dark World, facing the next two platforms. Jump across both; the second landing is higher. Give the player time to get a feel for the distance and hold the jump button for height. Hold L and press Z to hide only Mario’s shadow and reset to the same start, then attempt the same two jumps with the same player. We are testing the difficulty of placing Mario on a small surface while moving. Ask what felt harder about landing, and accept it if they noticed little difference. Movement, platforms and the starting view stay the same; hiding the shadow is our classroom modification. Miyamoto described changing the precision expected of jumps because judging depth was difficult.",
+      "notice": "Use the two raised static platforms, stopping after the second landing; there is no need to reach Bowser. A fall below this route automatically returns Mario to the starting platform. L + B repeats the current condition; L + Z switches the shadow and resets. The play strip identifies whether the shadow is visible or hidden. Keep the same player and jumps for the comparison. Ask what they corrected in the air, whether they overshot or fell short, and which other clues helped. Let the next player try the hidden-shadow condition first so practice is not always paired with hiding the shadow.",
+      "bridge": "A shadow helps locate Mario relative to a landing. In a larger scene, the camera has several relationships to keep readable at once.",
+      "subtitle": "Two jumps, with and without a shadow",
+      "checkpoint": "bitdw_shadow",
       "experiment": "shadow"
     },
     {

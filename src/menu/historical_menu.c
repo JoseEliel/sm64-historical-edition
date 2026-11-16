@@ -150,7 +150,7 @@ s8 historical_get_checkpoint(s16 pos[3], s16 angle[3]) {
         { -1328, 260, 4664, (s16)0x8000 },
         { 5632, 6144, -5631, (s16)0xC000 },
         { -6558, 0, 6464, 0x6000 },
-        { 3600, 512, 3970, 0 },
+        { -1150, 1843, -100, 0x4000 },
     };
     const s16 *start = starts[slide->checkpoint];
     for (s32 i = 0; i < 3; i++) {
