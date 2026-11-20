@@ -17,7 +17,7 @@ static const struct HistoricalSlide sHistoricalSlides[] = {
     { "What should the camera protect?", "Jolly Roger Bay", LEVEL_JRB, 7, 0, HISTORICAL_EXPERIMENT_NONE, HISTORICAL_CHECKPOINT_NONE, "page-14.png", "play-14.png", NULL },
     { "AFTER MARIO", "Castle grounds \u00b7 try lining up with a sign", LEVEL_CASTLE_GROUNDS, 8, 0, HISTORICAL_EXPERIMENT_NONE, HISTORICAL_CHECKPOINT_NONE, "page-15.png", "play-15.png", NULL },
     { "What will you take from this?", "Castle grounds", LEVEL_CASTLE_GROUNDS, 8, 0, HISTORICAL_EXPERIMENT_NONE, HISTORICAL_CHECKPOINT_NONE, "page-16.png", "play-16.png", NULL },
-    { "TWO STICKS", "Castle grounds \u00b7 modern movement and camera", LEVEL_CASTLE_GROUNDS, 8, 0, HISTORICAL_EXPERIMENT_MODERN, HISTORICAL_CHECKPOINT_CASTLE_START, "page-17.png", "play-17.png", NULL },
+    { "TWO STICKS", "Castle grounds and interior \u00b7 modern movement and camera", LEVEL_CASTLE_GROUNDS, 8, 0, HISTORICAL_EXPERIMENT_MODERN, HISTORICAL_CHECKPOINT_CASTLE_START, "page-17.png", "play-17.png", NULL },
 };
 #define HISTORICAL_SLIDE_COUNT 18
 #define HISTORICAL_CHAPTER_COUNT 9
