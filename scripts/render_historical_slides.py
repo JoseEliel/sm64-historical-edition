@@ -149,6 +149,10 @@ for i,s in enumerate(DATA['slides']):
         for j,p in enumerate(s['body']):
             text(d,f'{j+1:02d}',80,y+2,90,31,color=ACCENT)
             y=text(d,p,160,y,1350,40)+27
+    elif layout=='quote':
+        y=text(d,'“'+s['quote']+'”',80,y,1420,45,True)+22
+        y=text(d,s['attribution'],80,y,1420,28,color=ACCENT)+28
+        for p in s.get('body',[]): y=text(d,p,80,y,1420,36)+22
     else:
         for p in s.get('body',[]):y=text(d,p,80,y,1420,42)+28
     if s.get('steps'):
@@ -211,6 +215,8 @@ for i,s in enumerate(DATA['slides']):
     if s['chapter']!=last:
         ch=DATA['chapters'][s['chapter']];parts.append(f'<h2 id="chapter-{s["chapter"]}">{s["chapter"]+1}. {esc(ch["name"])} <small>· {ch["minutes"]} min · block {ch["block"]}</small></h2>');last=s['chapter']
     parts.append(f'<article><h2>{i+1:02d} · {esc(s["title"])}</h2><img src="rendered/page-{i:02d}.png" alt="Slide {i+1}: {esc(s["title"])}"><p><b>Play:</b> {esc(s["scene"])}</p>')
+    if s.get('quote'):
+        parts.append(f'<blockquote>“{esc(s["quote"])}”<br><small>{esc(s["attribution"])}</small></blockquote>')
     for label,key in [('Say','say'),('Look for','notice'),('Then','bridge')]:parts.append(f'<p><b>{label}:</b> {esc(s[key])}</p>')
     parts.append('<small>Sources: '+ ' · '.join(f'<a href="{esc(DATA["sources"][k]["url"])}">{esc(DATA["sources"][k]["label"])}</a>' if DATA['sources'][k]['url'] else esc(DATA['sources'][k]['label']) for k in s['sources'])+'</small></article>')
 parts.append('</html>');(ROOT/'session/Presenter Guide.html').write_text('\n'.join(part.rstrip() for part in parts)+'\n')

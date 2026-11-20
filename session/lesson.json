@@ -23,10 +23,6 @@
       "label": "Frédérick Raynal · Alone in the Dark, GDC 2012",
       "url": "https://www.youtube.com/watch?v=RCKIfxqFLeo"
     },
-    "bug": {
-      "label": "Bug! · Sega Saturn, 1995",
-      "url": "https://segaretro.org/Bug!"
-    },
     "jumping": {
       "label": "Jumping Flash! · Sony instruction booklet, 1995",
       "url": "https://secure.cdn.us.playstation.com/manuals/classic/games/jumping-flash-manual-es.pdf"
@@ -54,6 +50,26 @@
     "code": {
       "label": "SM64 movement code · update_mario_joystick_inputs",
       "url": "https://github.com/n64decomp/sm64/blob/master/src/game/mario.c"
+    },
+    "starfox": {
+      "label": "Star Fox · Nintendo SNES instruction booklet, 1993",
+      "url": "https://www.nintendo.co.jp/clvs/manuals/common/pdf/CLV-P-SADGE.pdf"
+    },
+    "gestures": {
+      "label": "Miyamoto and Koizumi · Iwata Asks: Gestures in the Night, 2010",
+      "url": "https://www.nintendo.com/en-gb/Iwata-Asks/Super-Mario-Bros-25th-Anniversary/Vol-3-The-Developers-1-/4-Gestures-in-the-Night/4-Gestures-in-the-Night-222196.html"
+    },
+    "koizumi2007": {
+      "label": "Yoshiaki Koizumi · MIGS keynote, 2007; reported by Gamasutra",
+      "url": "https://www.gamedeveloper.com/game-platforms/migs-2007-nintendo-s-koizumi-on-the-path-from-garden-to-i-galaxy-i-"
+    },
+    "np1996": {
+      "label": "Miyamoto · Nintendo Power 80, January 1996",
+      "url": "https://zeldadungeon.net/wiki/Interview%3ANintendo_Power_January_1st_1996"
+    },
+    "credits": {
+      "label": "Super Mario 64 · original staff credits",
+      "url": "https://m1.nintendo.net/docvc/NUS/JPN/NSMJ/NSMJ_J.pdf"
     }
   },
   "chapters": [
@@ -157,9 +173,9 @@
           "text": "A 3D character moves through scenes framed by fixed camera positions."
         },
         {
-          "title": "1995 · Saturn",
-          "name": "Bug!",
-          "text": "A platformer uses depth while keeping movement on prescribed paths."
+          "title": "1993 · SNES",
+          "name": "Star Fox",
+          "text": "Polygonal flight on directed courses. Working on Star Fox helped Miyamoto imagine Mario in 3D."
         },
         {
           "title": "1995 · PlayStation",
@@ -172,10 +188,11 @@
       "scene": "Castle grounds",
       "sources": [
         "alone",
-        "bug",
-        "jumping"
+        "starfox",
+        "jumping",
+        "np1996"
       ],
-      "say": "These are three experiments already available before Mario 64. Alone in the Dark organised movement through fixed views. Saturn's Bug! used depth while constraining the routes. PlayStation's Jumping Flash put us inside the moving viewpoint; its manual directs attention to the feet and shadow when landing. Each approach makes some relationships easier to read. A 3D image does not necessarily mean unrestricted 3D movement.",
+      "say": "These are three approaches already available before Mario 64. Alone in the Dark organised movement through fixed views. Nintendo and Argonaut’s Star Fox brought polygonal flight to the SNES in 1993, with the player steering within directed courses. PlayStation’s Jumping Flash put us inside the moving viewpoint; its manual directs attention to the feet and shadow when landing. Miyamoto recalled first imagining a 3D Mario while working on Star Fox. These are different design choices, not failed steps toward Mario. A 3D image does not necessarily mean unrestricted movement or a freely operated camera.",
       "notice": "Separate a game being drawn in 3D from the player having unrestricted movement in three dimensions.",
       "bridge": "Mario would have to coordinate open movement, a visible character and a camera that can move too."
     },
@@ -280,15 +297,16 @@
       "subtitle": "The camera gets a character",
       "body": [
         "Lakitu carries a camera and introduces the viewpoint as something being operated.",
-        "The instruction booklet gives the player a second role: help choose how the action is seen."
+        "Takumi Kawagoe programmed the camera. The player helps choose how the action is seen."
       ],
       "prompt": "What does giving the camera a body help a new player understand?",
       "level": "LEVEL_PSS",
       "scene": "Princess's Secret Slide",
       "sources": [
-        "manual"
+        "manual",
+        "credits"
       ],
-      "say": "The original introduction presents Lakitu as a camera operator following Mario. Our teaching build skips that introduction, but its idea matters: the view has a job, and someone appears to be doing it. The instruction booklet asks the player to help choose the view. Moving a character and seeing that movement become two related activities.",
+      "say": "The original introduction presents Lakitu as a camera operator following Mario. Our teaching build skips that introduction, but its idea matters: the view has a job, and someone appears to be doing it. Takumi Kawagoe is credited as camera programmer. The instruction booklet asks the player to help choose the view. Moving a character and seeing that movement become two related activities.",
       "notice": "Ask whether the metaphor also explains the moments when the camera cannot go where the player wants.",
       "bridge": "Next, we split those jobs between two people on the Princess’s Secret Slide: Mario on the controller and Lakitu on the keyboard. Both pages use the same experiment, so either can launch it.",
       "experiment": "split",
@@ -325,43 +343,47 @@
       "layout": "artifact",
       "subtitle": "A recovered development playground",
       "body": [
-        "Slopes, platforms and surface types give us a space to investigate movement.",
-        "We are playing recovered map data through a community port, with the release-game movement and camera."
+        "Shigeru Miyamoto directed Mario 64; Yoshiaki Koizumi helped develop Mario’s movement.",
+        "Early prototypes tested movement before finished courses. Here we explore recovered map data in the release-game engine."
       ],
       "prompt": "Explore without collecting anything. Hold L and press B to reset.",
       "level": "LEVEL_UNKNOWN_2",
       "scene": "Athletic test map",
       "sources": [
         "athletic",
-        "tcrf"
+        "tcrf",
+        "interviews",
+        "gestures"
       ],
-      "say": "This is recovered development map data running through a community port in the release-game engine. It gives us slopes, platforms and different surfaces to investigate. It is evidence of a testing space, with unfinished features we can encounter ourselves. It is not an untouched executable of the earliest prototype. Start by choosing one feature and finding out what Mario can do there.",
+      "say": "Introduce the people behind the movement: director Shigeru Miyamoto and Yoshiaki Koizumi, who worked on Mario’s movement and animation. Early prototypes let the team develop movement before finished courses. This recovered Athletic map is a different piece of evidence, running here through a community port in the release-game engine. Its slopes and platforms give us a place to investigate, but we cannot identify it as the exact early room in those recollections. Choose one feature and find out what Mario can do there.",
       "notice": "Some visible surfaces do not match the collision. Keep that unfinished quality available for discussion instead of treating every oddity as a fault in the teaching session.",
       "bridge": "What kind of knowledge can a place like this produce for a development team?"
     },
     {
       "chapter": 5,
       "title": "Make the movement worth doing",
-      "layout": "process",
+      "layout": "quote",
       "body": [
-        "The team described an early room of simple blocks, slopes and characters.",
-        "Programming and animation were refined together. The goal was enjoyable movement before a complete set of courses."
+        "Miyamoto demonstrated balancing and swimming with his own body so Koizumi could translate the movement into animation."
       ],
       "steps": [
-        "Try a movement",
-        "Watch what happens",
-        "Revise and repeat"
+        "Show a movement",
+        "Try it with Mario",
+        "Compare and repeat"
       ],
-      "prompt": "Which tiny test would tell you something useful about this jump?",
+      "prompt": "Use a gesture to show a jump or a turn, then try it in the game.",
       "level": "LEVEL_UNKNOWN_2",
       "scene": "Athletic test map",
       "sources": [
         "interviews",
-        "np"
+        "koizumi2007",
+        "gestures"
       ],
-      "say": "The team described early experiments in a simple room before the courses were complete. Programming and animation were refined together around how Mario moved. Miyamoto also recalled work with Mario and a rabbit, and time devoted to characters and camera angles. These accounts and the recovered map are different evidence. Together they invite a question: what small test would help us improve one movement?",
-      "notice": "Avoid identifying Athletic as the specific earliest room described in the interview. The resemblance suggests useful questions, but it does not prove that connection.",
-      "bridge": "Compare this unfinished space with the finished game: how does a landscape help a player understand movement?"
+      "say": "The team refined programming and animation together before completing the courses. Koizumi recalled that drawings were not enough to communicate movement: Miyamoto physically demonstrated balance and swimming. The quotation comes from Koizumi’s 2007 keynote recalling Mario 64; Nintendo’s 2010 interview gives the bridge-balancing and desk-swimming examples. Briefly ask someone to show a jump or turn with a hand gesture or their body, then have the player attempt it with Mario. Compare what the gesture conveyed with what the controller and animation allow. This is a small addition to our existing movement test, not a separate activity.",
+      "notice": "The quotation is a later recollection, not a statement recorded in 1996. The classroom demonstration is our adaptation. Keep it brief, allow hand gestures from a seat, and return to playing. Keep the distinction between the recovered Athletic map and the early prototype room described in interviews.",
+      "bridge": "Compare this unfinished space with the finished game: how does a landscape help a player understand movement?",
+      "quote": "We may look like we’re acting out sketch comedy, but it really does work well to get the point across.",
+      "attribution": "Yoshiaki Koizumi, recalling Mario 64 development · 2007"
     },
     {
       "chapter": 6,
