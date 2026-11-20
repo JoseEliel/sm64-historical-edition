@@ -308,7 +308,7 @@
       ],
       "say": "The original introduction presents Lakitu as a camera operator following Mario. Our teaching build skips that introduction, but its idea matters: the view has a job, and someone appears to be doing it. Takumi Kawagoe is credited as camera programmer. The instruction booklet asks the player to help choose the view. Moving a character and seeing that movement become two related activities.",
       "notice": "Ask whether the metaphor also explains the moments when the camera cannot go where the player wants.",
-      "bridge": "Next, we split those jobs between two people on the Princess’s Secret Slide: Mario on the controller and Lakitu on the keyboard. Both pages use the same experiment, so either can launch it.",
+      "bridge": "Next, we split those jobs between two people on the Princess’s Secret Slide: Mario on controller 1 and Lakitu on controller 2 or the keyboard. Both pages use the same experiment, so either can launch it.",
       "experiment": "split",
       "checkpoint": "secret_slide"
     },
@@ -317,9 +317,9 @@
       "title": "You are Lakitu",
       "layout": "play",
       "body": [
-        "The original slide camera follows automatically. Here, the keyboard player must turn it.",
-        "Controller: steer and jump. Keyboard arrows: left/right for angle; down for distance.",
-        "Reach the bottom together. Swap roles and try again."
+        "The original camera turns automatically. Here, controller 1 moves Mario and controller 2 turns the view.",
+        "Lakitu: either stick or D-pad left/right turns; down changes distance. Keyboard arrows also work.",
+        "Reach the bottom together. Swap controllers and try again."
       ],
       "prompt": "What could your partner help you see before the next turn?",
       "level": "LEVEL_PSS",
@@ -329,8 +329,8 @@
         "interviews",
         "game"
       ],
-      "say": "One person steers Mario with the controller; the other operates the view with the physical keyboard arrow keys. Reach the bottom of the Princess’s Secret Slide together. The original slide camera follows the course automatically. In our classroom modification the camera travels with Mario, but its horizontal angle stays where the keyboard operator leaves it. Left and right orbit all the way around; down changes the distance. Mario’s steering keeps its own reference, so moving the camera does not turn him. This is our modification, not an original two-player mode. Falling off automatically restarts the course at the top. Hold L and press B to restart manually, then swap roles. Miyamoto welcomed spectators suggesting camera changes in his 1996 interview; here we give that participation its own controls.",
-      "notice": "Let the two players talk through the turns instead of narrating over them. Ask what happened when the camera operator stopped turning, and which view helped with the next action. The camera follows position and height, but never turns itself in this experiment. Physical keyboard left/right/down control only Lakitu, regardless of saved bindings. Keyboard movement, keyboard up/first-person, and controller camera input are disabled. This separation applies on both Lakitu pages. During this experiment, left Shift + comma always restarts, and both Shift keys + Space always return to the slides. Lesson navigation and controls elsewhere remain normal.",
+      "say": "One person steers Mario with controller 1; the other operates the view with controller 2 or the physical keyboard arrow keys. On controller 2, either stick or the D-pad turns the camera left/right, and down changes distance. Controllers are numbered in detection order; their roles stay fixed while connected. Either controller can play Mario and navigate the lesson outside this experiment. Reach the bottom of the Princess’s Secret Slide together. The original slide camera follows the course automatically. In our classroom modification the camera travels with Mario, but its horizontal angle stays where the keyboard operator leaves it. Left and right orbit all the way around; down changes the distance. Mario’s steering keeps its own reference, so moving the camera does not turn him. This is our modification, not an original two-player mode. Falling off automatically restarts the course at the top. Hold L and press B to restart manually, then swap roles. Miyamoto welcomed spectators suggesting camera changes in his 1996 interview; here we give that participation its own controls.",
+      "notice": "Let the two players talk through the turns instead of narrating over them. Ask what happened when the camera operator stopped turning, and which view helped with the next action. The camera follows position and height, but never turns itself in this experiment. Physical keyboard left/right/down control only Lakitu, regardless of saved bindings. Keyboard movement, up/first-person, controller 1 camera input, and controller 2 Mario input are disabled. If controller 1 disconnects, controller 2 keeps its camera role; reconnect a controller to restore Mario input. This separation applies on both Lakitu pages. During this experiment, left Shift + comma always restarts, and both Shift keys + Space always return to the slides. Lesson navigation and controls elsewhere remain normal.",
       "bridge": "Take the break here. Afterwards we will enter a development map and ask how these relationships were tested.",
       "subtitle": "Classroom camera experiment",
       "checkpoint": "secret_slide",

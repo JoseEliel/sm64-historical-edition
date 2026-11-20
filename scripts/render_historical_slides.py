@@ -104,7 +104,7 @@ def play_strip(slide, hidden=False):
     im=Image.new('RGBA',(W,H),(0,0,0,0));d=ImageDraw.Draw(im)
     experiment=slide.get('experiment')
     if experiment=='split':
-        lines=['Mario: controller   ·   Lakitu: keyboard left / right / down',
+        lines=['Mario: controller 1   ·   Lakitu: controller 2 or arrows (left / right / down)',
                'L + B: restart slide   ·   L + R + Start: slides']
     elif experiment=='shadow':
         state='hidden' if hidden else 'visible'
@@ -207,7 +207,7 @@ esc=html.escape
 parts=['<!doctype html><html lang="en"><meta charset="utf-8"><title>Mario 64 · presenter guide</title>',
 '<style>@font-face{font-family:Atkinson;src:url(fonts/AtkinsonHyperlegibleNext-Regular.ttf)}body{background:#10151f;color:#f5f3ed;font:20px/1.5 Atkinson,sans-serif;max-width:960px;margin:60px auto;padding:0 30px}h1,h2{line-height:1.15}a{color:#99d8ed}article{border-top:1px solid #46515e;padding:35px 0}summary{cursor:pointer;color:#ffda72}small{color:#b7c4d4}img{width:100%;border-radius:4px}li{margin-bottom:10px}@media print{body{background:white;color:black;font-size:12pt}article{break-inside:avoid}img{display:none}details{display:block}}</style>',
 f'<h1>{esc(DATA["title"])}</h1><p>{esc(DATA["duration"])} · {esc(DATA["lens"])}</p><p>{esc(DATA["play_focus"])}</p>',
-'<p>Pages: left/right. Chapters: up/down. A plays the scene. During play, L + R + Start returns to the same page. Prepared activities and Athletic reset with L + B. On the shadow page, L + Z switches the shadow and restarts the two jumps. Default keyboard: L for A, left Shift + comma to reset, both Shift keys + Space to return. Both Lakitu pages use the controller for Mario and physical keyboard left/right/down arrows for the camera. During this experiment these arrow keys and the keyboard reset/return shortcuts above are fixed, independent of saved bindings. Camera adjustments do not change Mario’s steering reference.</p><nav>']
+'<p>Pages: left/right. Chapters: up/down. A plays the scene. During play, L + R + Start returns to the same page. Prepared activities and Athletic reset with L + B. On the shadow page, L + Z switches the shadow and restarts the two jumps. Default keyboard: L for A, left Shift + comma to reset, both Shift keys + Space to return. Either controller can play Mario and navigate the lesson. Both Lakitu pages use controller 1 for Mario and controller 2 or physical keyboard arrows for the camera. On controller 2, either stick or D-pad left/right turns, and down changes distance. Controllers are numbered in detection order, and their roles stay fixed while connected. During this experiment these arrow keys and the keyboard reset/return shortcuts above are fixed, independent of saved bindings. Camera adjustments do not change Mario’s steering reference.</p><nav>']
 for i,ch in enumerate(DATA['chapters']):parts.append(f'<a href="#chapter-{i}">{i+1}. {esc(ch["name"])}</a> · ')
 parts.append('</nav>')
 last=-1

@@ -69,8 +69,7 @@ void osContGetReadData(OSContPad *pad) {
             continue;
         }
 
-        // Read each device separately so camera keys cannot overwrite Mario's stick,
-        // and gamepad camera buttons cannot leak into the keyboard operator's role.
+        // Keep Mario input separate from the camera operator's keyboard and pad.
         OSContPad input = { 0 };
         controller_implementations[i]->read(&input);
         if (controller_implementations[i] == &controller_keyboard) {
@@ -96,6 +95,14 @@ void osContGetReadData(OSContPad *pad) {
             }
         }
     }
+#ifdef CAPI_SDL2
+    if (splitControls) {
+        // The SDL backend exposes controller 2's camera input separately so it
+        // survives the filter that removes controller 1's camera controls.
+        pad->button |= controller_sdl_camera_buttons()
+            & (L_CBUTTONS | R_CBUTTONS | D_CBUTTONS);
+    }
+#endif
 }
 
 u32 controller_get_raw_key(void) {

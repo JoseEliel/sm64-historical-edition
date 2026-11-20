@@ -29,6 +29,7 @@ static void keyboard_read(OSContPad *pad) {
 }
 struct ControllerAPI controller_recorded_tas = { .read = no_input };
 struct ControllerAPI controller_sdl = { .read = gamepad_read };
+u16 controller_sdl_camera_buttons(void) { return 0; }
 struct ControllerAPI controller_keyboard = { .read = keyboard_read };
 
 int main(void) {

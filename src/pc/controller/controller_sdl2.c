@@ -3,7 +3,7 @@
 #include <stdio.h>
 #include <stdint.h>
 #include <stdbool.h>
-#include <math.h>
+#include <string.h>
 
 #include <SDL2/SDL.h>
 
@@ -27,6 +27,7 @@
 #define MAX_JOYBINDS 32
 #define MAX_MOUSEBUTTONS 8 // arbitrary
 #define MAX_JOYBUTTONS 32  // arbitrary; includes virtual keys for triggers
+#define MAX_GAMEPADS 2
 #define AXIS_THRESHOLD (30 * 256)
 
 int mouse_x;
@@ -38,27 +39,36 @@ extern u8 newcam_mouse;
 
 static bool init_ok;
 static bool haptics_enabled;
-static SDL_GameController *sdl_cntrl;
-static SDL_Haptic *sdl_haptic;
+struct SDLGamepad {
+    SDL_GameController *controller;
+    SDL_Haptic *haptic;
+    SDL_JoystickID instance;
+    bool buttons[MAX_JOYBUTTONS];
+};
+
+static struct SDLGamepad gamepads[MAX_GAMEPADS];
+static int active_gamepad;
+static u16 camera_buttons;
 
 static u32 num_joy_binds = 0;
 static u32 num_mouse_binds = 0;
 static u32 joy_binds[MAX_JOYBINDS][2];
 static u32 mouse_binds[MAX_JOYBINDS][2];
 
-static bool joy_buttons[MAX_JOYBUTTONS] = { false };
 static u32 mouse_buttons = 0;
 static u32 last_mouse = VK_INVALID;
 static u32 last_joybutton = VK_INVALID;
 
 static inline void controller_add_binds(const u32 mask, const u32 *btns) {
     for (u32 i = 0; i < MAX_BINDS; ++i) {
-        if (btns[i] >= VK_BASE_SDL_GAMEPAD && btns[i] <= VK_BASE_SDL_GAMEPAD + VK_SIZE) {
-            if (btns[i] >= VK_BASE_SDL_MOUSE && num_joy_binds < MAX_JOYBINDS) {
+        if (btns[i] > VK_BASE_SDL_MOUSE && btns[i] < VK_BASE_SDL_MOUSE + MAX_MOUSEBUTTONS) {
+            if (num_mouse_binds < MAX_JOYBINDS) {
                 mouse_binds[num_mouse_binds][0] = btns[i] - VK_BASE_SDL_MOUSE;
                 mouse_binds[num_mouse_binds][1] = mask;
                 ++num_mouse_binds;
-            } else if (num_mouse_binds < MAX_JOYBINDS) {
+            }
+        } else if (btns[i] >= VK_BASE_SDL_GAMEPAD && btns[i] < VK_BASE_SDL_GAMEPAD + MAX_JOYBUTTONS) {
+            if (num_joy_binds < MAX_JOYBINDS) {
                 joy_binds[num_joy_binds][0] = btns[i] - VK_BASE_SDL_GAMEPAD;
                 joy_binds[num_joy_binds][1] = mask;
                 ++num_joy_binds;
@@ -122,10 +132,10 @@ static void controller_sdl_init(void) {
     init_ok = true;
 }
 
-static SDL_Haptic *controller_sdl_init_haptics(const int joy) {
+static SDL_Haptic *controller_sdl_init_haptics(SDL_GameController *controller) {
     if (!haptics_enabled) return NULL;
 
-    SDL_Haptic *hap = SDL_HapticOpen(joy);
+    SDL_Haptic *hap = SDL_HapticOpenFromJoystick(SDL_GameControllerGetJoystick(controller));
     if (!hap) return NULL;
 
     if (SDL_HapticRumbleSupported(hap) != SDL_TRUE) {
@@ -138,20 +148,75 @@ static SDL_Haptic *controller_sdl_init_haptics(const int joy) {
         return NULL;
     }
 
-    printf("controller %s has haptics support, rumble enabled\n", SDL_JoystickNameForIndex(joy));
+    printf("controller %s has haptics support, rumble enabled\n", SDL_GameControllerName(controller));
     return hap;
 }
 
-static inline void update_button(const int i, const bool new) {
-    const bool pressed = !joy_buttons[i] && new;
-    joy_buttons[i] = new;
-    if (pressed) last_joybutton = i;
+static void controller_sdl_stop_gamepad(struct SDLGamepad *gamepad) {
+    if (!gamepad->controller || !SDL_GameControllerGetAttached(gamepad->controller)) return;
+    if (gamepad->haptic) {
+        SDL_HapticRumbleStop(gamepad->haptic);
+    } else {
+#if SDL_VERSION_ATLEAST(2,0,18)
+        if (SDL_GameControllerHasRumble(gamepad->controller)) {
+            SDL_GameControllerRumble(gamepad->controller, 0, 0, 0);
+        }
+#endif
+    }
+}
+
+static void controller_sdl_close_gamepad(struct SDLGamepad *gamepad) {
+    controller_sdl_stop_gamepad(gamepad);
+    if (gamepad->haptic) SDL_HapticClose(gamepad->haptic);
+    if (gamepad->controller) SDL_GameControllerClose(gamepad->controller);
+    memset(gamepad, 0, sizeof(*gamepad));
+}
+
+static void controller_sdl_refresh_gamepads(void) {
+    for (int slot = 0; slot < MAX_GAMEPADS; ++slot) {
+        if (gamepads[slot].controller && !SDL_GameControllerGetAttached(gamepads[slot].controller)) {
+            controller_sdl_close_gamepad(&gamepads[slot]);
+        }
+    }
+
+    // Keep attached handles in their slots even when SDL device indices change.
+    // Disconnecting Mario must never turn the camera operator into Mario.
+    for (int device = 0; device < SDL_NumJoysticks(); ++device) {
+        if (!SDL_IsGameController(device)) continue;
+        SDL_JoystickID instance = SDL_JoystickGetDeviceInstanceID(device);
+        if (instance < 0) continue;
+        int empty = -1;
+        bool opened = false;
+        for (int slot = 0; slot < MAX_GAMEPADS; ++slot) {
+            if (gamepads[slot].controller) {
+                if (gamepads[slot].instance == instance) opened = true;
+            } else if (empty < 0) {
+                empty = slot;
+            }
+        }
+        if (opened || empty < 0) continue;
+        SDL_GameController *controller = SDL_GameControllerOpen(device);
+        if (!controller) continue;
+        gamepads[empty].controller = controller;
+        gamepads[empty].instance = instance;
+        gamepads[empty].haptic = controller_sdl_init_haptics(controller);
+        printf("controller %d connected: %s\n", empty + 1, SDL_GameControllerName(controller));
+    }
+}
+
+static void update_button(struct SDLGamepad *gamepad, const int i, const bool down) {
+    if (!gamepad->buttons[i] && down) last_joybutton = i;
+    gamepad->buttons[i] = down;
+}
+
+u16 controller_sdl_camera_buttons(void) {
+    return historical_split_controls_enabled() ? camera_buttons : 0;
 }
 
 static void controller_sdl_read(OSContPad *pad) {
-    if (!init_ok) {
-        return;
-    }
+    camera_buttons = 0;
+    if (!init_ok) return;
+    const bool split = historical_split_controls_enabled();
 
 #ifdef BETTERCAMERA
     if (newcam_mouse == 1 && sCurrPlayMode != 2)
@@ -161,142 +226,138 @@ static void controller_sdl_read(OSContPad *pad) {
 #endif
 
     u32 mouse = SDL_GetRelativeMouseState(&mouse_x, &mouse_y);
-
-    if (!historical_split_controls_enabled()) {
+    if (!split) {
         for (u32 i = 0; i < num_mouse_binds; ++i)
             if (mouse & SDL_BUTTON(mouse_binds[i][0]))
                 pad->button |= mouse_binds[i][1];
     }
-
-    // remember buttons that changed from 0 to 1
     last_mouse = (mouse_buttons ^ mouse) & mouse;
     mouse_buttons = mouse;
 
     SDL_GameControllerUpdate();
+    controller_sdl_refresh_gamepads();
 
-    if (sdl_cntrl != NULL && !SDL_GameControllerGetAttached(sdl_cntrl)) {
-        SDL_HapticClose(sdl_haptic);
-        SDL_GameControllerClose(sdl_cntrl);
-        sdl_cntrl = NULL;
-        sdl_haptic = NULL;
-    }
+    u32 strongest_left = 0;
+    u32 strongest_right = 0;
+    int next_active = split ? 0 : active_gamepad;
+    bool button_activity = false;
+    const u32 deadzone = configStickDeadzone * DEADZONE_STEP;
+    const u32 deadzone_sq = deadzone * deadzone;
 
-    if (sdl_cntrl == NULL) {
-        for (int i = 0; i < SDL_NumJoysticks(); i++) {
-            if (SDL_IsGameController(i)) {
-                sdl_cntrl = SDL_GameControllerOpen(i);
-                if (sdl_cntrl != NULL) {
-                    sdl_haptic = controller_sdl_init_haptics(i);
-                    break;
-                }
-            }
-        }
-        if (sdl_cntrl == NULL) {
-            return;
-        }
-    }
+    for (int slot = 0; slot < MAX_GAMEPADS; ++slot) {
+        struct SDLGamepad *gamepad = &gamepads[slot];
+        SDL_GameController *controller = gamepad->controller;
+        if (!controller) continue;
 
-    int16_t leftx = SDL_GameControllerGetAxis(sdl_cntrl, SDL_CONTROLLER_AXIS_LEFTX);
-    int16_t lefty = SDL_GameControllerGetAxis(sdl_cntrl, SDL_CONTROLLER_AXIS_LEFTY);
-    int16_t rightx = SDL_GameControllerGetAxis(sdl_cntrl, SDL_CONTROLLER_AXIS_RIGHTX);
-    int16_t righty = SDL_GameControllerGetAxis(sdl_cntrl, SDL_CONTROLLER_AXIS_RIGHTY);
-
-    int16_t ltrig = SDL_GameControllerGetAxis(sdl_cntrl, SDL_CONTROLLER_AXIS_TRIGGERLEFT);
-    int16_t rtrig = SDL_GameControllerGetAxis(sdl_cntrl, SDL_CONTROLLER_AXIS_TRIGGERRIGHT);
-
+        int16_t leftx = SDL_GameControllerGetAxis(controller, SDL_CONTROLLER_AXIS_LEFTX);
+        int16_t lefty = SDL_GameControllerGetAxis(controller, SDL_CONTROLLER_AXIS_LEFTY);
+        int16_t rightx = SDL_GameControllerGetAxis(controller, SDL_CONTROLLER_AXIS_RIGHTX);
+        int16_t righty = SDL_GameControllerGetAxis(controller, SDL_CONTROLLER_AXIS_RIGHTY);
 #ifdef TARGET_WEB
-    // Firefox has a bug: https://bugzilla.mozilla.org/show_bug.cgi?id=1606562
-    // It sets down y to 32768.0f / 32767.0f, which is greater than the allowed 1.0f,
-    // which SDL then converts to a int16_t by multiplying by 32767.0f, which overflows into -32768.
-    // Maximum up will hence never become -32768 with the current version of SDL2,
-    // so this workaround should be safe in compliant browsers.
-    if (lefty == -32768) {
-        lefty = 32767;
-    }
-    if (righty == -32768) {
-        righty = 32767;
-    }
+        // Firefox can overflow its positive Y endpoint into -32768.
+        if (lefty == -32768) lefty = 32767;
+        if (righty == -32768) righty = 32767;
 #endif
+        for (u32 i = 0; i < SDL_CONTROLLER_BUTTON_MAX && i < MAX_JOYBUTTONS; ++i) {
+            update_button(gamepad, i, SDL_GameControllerGetButton(controller, i));
+        }
+        update_button(gamepad, VK_LTRIGGER - VK_BASE_SDL_GAMEPAD,
+                      SDL_GameControllerGetAxis(controller, SDL_CONTROLLER_AXIS_TRIGGERLEFT) > AXIS_THRESHOLD);
+        update_button(gamepad, VK_RTRIGGER - VK_BASE_SDL_GAMEPAD,
+                      SDL_GameControllerGetAxis(controller, SDL_CONTROLLER_AXIS_TRIGGERRIGHT) > AXIS_THRESHOLD);
 
-    for (u32 i = 0; i < SDL_CONTROLLER_BUTTON_MAX; ++i) {
-        const bool new = SDL_GameControllerGetButton(sdl_cntrl, i);
-        update_button(i, new);
+        // The second physical pad is exclusively Lakitu during the shared slide.
+        // Bypass saved bindings so jump, movement and lesson shortcuts cannot leak.
+        if (split && slot == 1) {
+            if (gamepad->buttons[SDL_CONTROLLER_BUTTON_DPAD_LEFT] || leftx < -0x4000 || rightx < -0x4000)
+                camera_buttons |= L_CBUTTONS;
+            if (gamepad->buttons[SDL_CONTROLLER_BUTTON_DPAD_RIGHT] || leftx > 0x4000 || rightx > 0x4000)
+                camera_buttons |= R_CBUTTONS;
+            if (gamepad->buttons[SDL_CONTROLLER_BUTTON_DPAD_DOWN] || lefty > 0x4000 || righty > 0x4000)
+                camera_buttons |= D_CBUTTONS;
+            continue;
+        }
+
+        u32 buttons_down = 0;
+        for (u32 i = 0; i < num_joy_binds; ++i)
+            if (gamepad->buttons[joy_binds[i][0]]) buttons_down |= joy_binds[i][1];
+        OSContPad input = { 0 };
+        input.button = buttons_down;
+        if (gamepad->buttons[SDL_CONTROLLER_BUTTON_DPAD_LEFT]) input.button |= L_JPAD;
+        if (gamepad->buttons[SDL_CONTROLLER_BUTTON_DPAD_RIGHT]) input.button |= R_JPAD;
+        if (gamepad->buttons[SDL_CONTROLLER_BUTTON_DPAD_UP]) input.button |= U_JPAD;
+        if (gamepad->buttons[SDL_CONTROLLER_BUTTON_DPAD_DOWN]) input.button |= D_JPAD;
+
+        const u32 xstick = buttons_down & STICK_XMASK;
+        const u32 ystick = buttons_down & STICK_YMASK;
+        if (xstick == STICK_LEFT) input.stick_x = -128;
+        else if (xstick == STICK_RIGHT) input.stick_x = 127;
+        if (ystick == STICK_DOWN) input.stick_y = -128;
+        else if (ystick == STICK_UP) input.stick_y = 127;
+
+        if (rightx < -0x4000) input.button |= L_CBUTTONS;
+        if (rightx > 0x4000) input.button |= R_CBUTTONS;
+        if (righty < -0x4000) input.button |= U_CBUTTONS;
+        if (righty > 0x4000) input.button |= D_CBUTTONS;
+
+        u32 magnitude_sq = (u32)(leftx * leftx) + (u32)(lefty * lefty);
+        if (magnitude_sq > deadzone_sq) {
+            input.stick_x = leftx / 0x100;
+            int stick_y = -lefty / 0x100;
+            input.stick_y = stick_y == 128 ? 127 : stick_y;
+        }
+        magnitude_sq = (u32)(rightx * rightx) + (u32)(righty * righty);
+        if (magnitude_sq > deadzone_sq) {
+            input.ext_stick_x = rightx / 0x100;
+            int stick_y = -righty / 0x100;
+            input.ext_stick_y = stick_y == 128 ? 127 : stick_y;
+        }
+
+        pad->button |= input.button;
+        // Select a complete stick vector; an idle controller never cancels its partner.
+        magnitude_sq = input.stick_x * input.stick_x + input.stick_y * input.stick_y;
+        if (magnitude_sq > strongest_left) {
+            strongest_left = magnitude_sq;
+            pad->stick_x = input.stick_x;
+            pad->stick_y = input.stick_y;
+            next_active = slot;
+        } else if (!strongest_left && input.button && !button_activity) {
+            next_active = slot;
+            button_activity = true;
+        }
+        magnitude_sq = input.ext_stick_x * input.ext_stick_x + input.ext_stick_y * input.ext_stick_y;
+        if (magnitude_sq > strongest_right) {
+            strongest_right = magnitude_sq;
+            pad->ext_stick_x = input.ext_stick_x;
+            pad->ext_stick_y = input.ext_stick_y;
+        }
     }
-
-    update_button(VK_LTRIGGER - VK_BASE_SDL_GAMEPAD, ltrig > AXIS_THRESHOLD);
-    update_button(VK_RTRIGGER - VK_BASE_SDL_GAMEPAD, rtrig > AXIS_THRESHOLD);
-
-    u32 buttons_down = 0;
-    for (u32 i = 0; i < num_joy_binds; ++i)
-        if (joy_buttons[joy_binds[i][0]])
-            buttons_down |= joy_binds[i][1];
-
-    pad->button |= buttons_down;
-
-    // The teaching interface uses the D-pad independently of the analog sticks.
-    if (joy_buttons[SDL_CONTROLLER_BUTTON_DPAD_LEFT]) pad->button |= L_JPAD;
-    if (joy_buttons[SDL_CONTROLLER_BUTTON_DPAD_RIGHT]) pad->button |= R_JPAD;
-    if (joy_buttons[SDL_CONTROLLER_BUTTON_DPAD_UP]) pad->button |= U_JPAD;
-    if (joy_buttons[SDL_CONTROLLER_BUTTON_DPAD_DOWN]) pad->button |= D_JPAD;
-
-    const u32 xstick = buttons_down & STICK_XMASK;
-    const u32 ystick = buttons_down & STICK_YMASK;
-    if (xstick == STICK_LEFT)
-        pad->stick_x = -128;
-    else if (xstick == STICK_RIGHT)
-        pad->stick_x = 127;
-    if (ystick == STICK_DOWN)
-        pad->stick_y = -128;
-    else if (ystick == STICK_UP)
-        pad->stick_y = 127;
-
-    if (rightx < -0x4000) pad->button |= L_CBUTTONS;
-    if (rightx > 0x4000) pad->button |= R_CBUTTONS;
-    if (righty < -0x4000) pad->button |= U_CBUTTONS;
-    if (righty > 0x4000) pad->button |= D_CBUTTONS;
-
-    uint32_t magnitude_sq = (uint32_t)(leftx * leftx) + (uint32_t)(lefty * lefty);
-    uint32_t stickDeadzoneActual = configStickDeadzone * DEADZONE_STEP;
-    if (magnitude_sq > (uint32_t)(stickDeadzoneActual * stickDeadzoneActual)) {
-        pad->stick_x = leftx / 0x100;
-        int stick_y = -lefty / 0x100;
-        pad->stick_y = stick_y == 128 ? 127 : stick_y;
-    }
-
-    magnitude_sq = (uint32_t)(rightx * rightx) + (uint32_t)(righty * righty);
-    stickDeadzoneActual = configStickDeadzone * DEADZONE_STEP;
-    if (magnitude_sq > (uint32_t)(stickDeadzoneActual * stickDeadzoneActual)) {
-        pad->ext_stick_x = rightx / 0x100;
-        int stick_y = -righty / 0x100;
-        pad->ext_stick_y = stick_y == 128 ? 127 : stick_y;
+    if (next_active != active_gamepad) {
+        controller_sdl_stop_gamepad(&gamepads[active_gamepad]);
+        active_gamepad = next_active;
     }
 }
 
 static void controller_sdl_rumble_play(f32 strength, f32 length) {
-    if (sdl_haptic) {
-        SDL_HapticRumblePlay(sdl_haptic, strength, (u32)(length * 1000.0f));
-    }
-    else {
+    struct SDLGamepad *gamepad = &gamepads[historical_split_controls_enabled() ? 0 : active_gamepad];
+    if (!gamepad->controller || !SDL_GameControllerGetAttached(gamepad->controller)) return;
+    if (strength < 0.f) strength = 0.f;
+    if (strength > 1.f) strength = 1.f;
+    if (length < 0.f) length = 0.f;
+    if (gamepad->haptic) {
+        SDL_HapticRumblePlay(gamepad->haptic, strength, (u32)(length * 1000.0f));
+    } else {
 #if SDL_VERSION_ATLEAST(2,0,18)
-        uint16_t scaled_strength = strength * pow(2, 16) - 1;
-        if (SDL_GameControllerHasRumble(sdl_cntrl) == SDL_TRUE) {
-            SDL_GameControllerRumble(sdl_cntrl, scaled_strength, scaled_strength, (u32)(length * 1000.0f));
+        uint16_t scaled_strength = strength * 65535.f;
+        if (SDL_GameControllerHasRumble(gamepad->controller)) {
+            SDL_GameControllerRumble(gamepad->controller, scaled_strength, scaled_strength, (u32)(length * 1000.0f));
         }
 #endif
     }
 }
 
 static void controller_sdl_rumble_stop(void) {
-    if (sdl_haptic) {
-        SDL_HapticRumbleStop(sdl_haptic);
-    }
-    else {
-#if SDL_VERSION_ATLEAST(2,0,18)
-        if (SDL_GameControllerHasRumble(sdl_cntrl) == SDL_TRUE) {
-            SDL_GameControllerRumble(sdl_cntrl, 0, 0, 0);
-        }
-#endif
-    }
+    for (int slot = 0; slot < MAX_GAMEPADS; ++slot) controller_sdl_stop_gamepad(&gamepads[slot]);
 }
 
 static u32 controller_sdl_rawkey(void) {
@@ -317,22 +378,12 @@ static u32 controller_sdl_rawkey(void) {
 }
 
 static void controller_sdl_shutdown(void) {
-    if (SDL_WasInit(SDL_INIT_GAMECONTROLLER)) {
-        if (sdl_cntrl) {
-            SDL_GameControllerClose(sdl_cntrl);
-            sdl_cntrl = NULL;
-        }
-        SDL_QuitSubSystem(SDL_INIT_GAMECONTROLLER);
-    }
-
-    if (SDL_WasInit(SDL_INIT_HAPTIC)) {
-        if (sdl_haptic) {
-            SDL_HapticClose(sdl_haptic);
-            sdl_haptic = NULL;
-        }
-        SDL_QuitSubSystem(SDL_INIT_HAPTIC);
-    }
-
+    for (int slot = 0; slot < MAX_GAMEPADS; ++slot) controller_sdl_close_gamepad(&gamepads[slot]);
+    if (SDL_WasInit(SDL_INIT_GAMECONTROLLER)) SDL_QuitSubSystem(SDL_INIT_GAMECONTROLLER);
+    if (SDL_WasInit(SDL_INIT_HAPTIC)) SDL_QuitSubSystem(SDL_INIT_HAPTIC);
+    camera_buttons = 0;
+    active_gamepad = 0;
+    last_joybutton = VK_INVALID;
     haptics_enabled = false;
     init_ok = false;
 }

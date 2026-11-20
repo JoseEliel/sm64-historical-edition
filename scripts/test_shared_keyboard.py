@@ -41,6 +41,7 @@ static void no_input(OSContPad *pad) { (void)pad; }
 static void gamepad_read(OSContPad *pad) { *pad = gamepad; }
 struct ControllerAPI controller_recorded_tas = { .read = no_input };
 struct ControllerAPI controller_sdl = { .read = gamepad_read };
+u16 controller_sdl_camera_buttons(void) { return 0; }
 
 int main(void) {
     OSContPad result;
