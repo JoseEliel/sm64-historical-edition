@@ -155,7 +155,6 @@ s8 historical_shadow_experiment_enabled(void) {
 
 s8 historical_modern_controls_enabled(void) {
     return gHistoricalMode && !sHistoricalMenuVisible
-        && gCurrLevelNum == sHistoricalSlides[sHistoricalSlide].level
         && sHistoricalSlides[sHistoricalSlide].experiment == HISTORICAL_EXPERIMENT_MODERN;
 }
 

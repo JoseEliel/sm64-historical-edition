@@ -117,11 +117,11 @@ int main(void) {
     // Both axes are continuous, with modest full deflection and a soft deadzone.
     s16 initialYaw = newcam_yaw, initialTilt = newcam_tilt;
     tick(50, -50);
-    assert((s16)(newcam_yaw - initialYaw) == -400);
+    assert((s16)(newcam_yaw - initialYaw) == 400);
     assert(newcam_tilt - initialTilt == 250);
     initialYaw = newcam_yaw; initialTilt = newcam_tilt;
     tick(80, 80);
-    assert((s16)(newcam_yaw - initialYaw) == -800);
+    assert((s16)(newcam_yaw - initialYaw) == 800);
     assert(newcam_tilt - initialTilt == -500); // Up looks higher, not down.
     assert(newcam_modern_axis(20) == 0 && newcam_modern_axis(-20) == 0);
     assert(newcam_modern_axis(21) > 0 && newcam_modern_axis(21) < 2);
@@ -139,7 +139,7 @@ int main(void) {
 
     // Full orbit wraps freely; pitch remains safely away from the poles.
     for (int i = 0; i < 200; ++i) tick(80, 0);
-    assert(newcam_yaw == (s16)(initialYaw - 800 * 200));
+    assert(newcam_yaw == (s16)(initialYaw + 800 * 200));
     for (int i = 0; i < 100; ++i) tick(0, 80);
     assert(newcam_tilt == -12000);
     for (int i = 0; i < 100; ++i) tick(0, -80);

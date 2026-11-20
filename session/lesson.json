@@ -531,18 +531,18 @@
       "subtitle": "One controller, two jobs · our modern variation",
       "body": [
         "Left stick: move Mario. Right stick: turn and tilt the camera.",
-        "Cross the bridge towards the castle door. Keep Mario and your destination in view.",
+        "Cross the bridge and enter the castle. Keep using both sticks inside.",
         "Repeat our opening route. What changes when both thumbs have a job?"
       ],
       "prompt": "What becomes easier, and what takes more coordination?",
       "level": "LEVEL_CASTLE_GROUNDS",
-      "scene": "Castle grounds · modern movement and camera",
+      "scene": "Castle grounds and interior · modern movement and camera",
       "sources": [
         "game",
         "code"
       ],
-      "say": "Finish by returning to the castle grounds with a modern two-stick control arrangement. One person uses both sticks on the same controller: the left moves Mario relative to the view, and the right continuously turns and tilts the camera. Either connected controller can be used. Cross the bridge towards the castle door without entering it; try to keep the route and Mario in view while walking. This is our modification using the port’s analog camera, not an original 1996 option or a claim that all modern platformers use the same controls. Compare it with our opening exploration and with the two-person Lakitu activity. Ask what extra control gives the player, and what coordination it requires.",
-      "notice": "Keep this as a short final play within the closing chapter. The modern camera is active only when playing this page; returning to the slides or another scene restores the historical controls. Move both sticks at once, then release the right stick and notice that the angle stays put. L + B resets the route. The camera has collision handling, but this is a classroom comparison rather than a reconstruction of any one later platformer.",
+      "say": "Finish by returning to the castle grounds with a modern two-stick control arrangement. One person uses both sticks on the same controller: the left moves Mario relative to the view, and the right continuously turns and tilts the camera. Either connected controller can be used. Cross the bridge, enter the castle and keep using both sticks inside. This is our modification using the port’s analog camera, not an original 1996 option or a claim that all modern platformers use the same controls. Compare it with our opening exploration and with the two-person Lakitu activity. Ask what extra control gives the player, and what coordination it requires.",
+      "notice": "Keep this as a short final play within the closing chapter. The modern camera stays active through the castle doorway; returning to the slides or selecting another activity restores the historical controls. Move both sticks at once, then release the right stick and notice that the angle stays put. L + B resets the route while outside. The camera has collision handling, but this is a classroom comparison rather than a reconstruction of any one later platformer.",
       "bridge": "Return to any earlier scene the group wants to compare, or leave this final experiment available for shared play.",
       "checkpoint": "castle_start",
       "experiment": "modern"

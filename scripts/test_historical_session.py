@@ -82,13 +82,14 @@ int main(void) {
         if (historical_shadow_experiment_enabled()) { assert(shadowPage == -1); shadowPage = i; }
         if (historical_tank_controls_enabled()) { assert(tankPage == -1); tankPage = i; }
 
-        // A normal game warp must not carry an experiment into a different level.
+        // Only the final modern activity intentionally survives the castle doorway.
         gCurrLevelNum = LEVEL_CASTLE;
         assert(!historical_split_controls_enabled());
         assert(!historical_shadow_experiment_enabled());
         assert(!historical_tank_controls_enabled());
         assert(!historical_get_checkpoint(preparedPos, preparedAngle));
-        assert(!historical_modern_controls_enabled());
+        assert(historical_modern_controls_enabled() ==
+               (sHistoricalSlides[i].experiment == HISTORICAL_EXPERIMENT_MODERN));
     }
     assert(splitPage >= 0 && shadowPage >= 0 && tankPage >= 0);
     assert(splitCount == 2 && modernPage == HISTORICAL_SLIDE_COUNT - 1);

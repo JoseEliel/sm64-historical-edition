@@ -202,7 +202,8 @@ void newcam_init_settings(void) {
         newcam_sensitivityY = 50;
         newcam_aggression = 0;
         newcam_panlevel = 0;
-        newcam_invertX = 1;
+        // Modern convention: pushing the right stick right turns the view right.
+        newcam_invertX = 0;
         newcam_invertY = 1;
         newcam_mouse = 0;
         newcam_analogue = 1;
