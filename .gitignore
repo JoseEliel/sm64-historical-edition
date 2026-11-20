@@ -50,9 +50,19 @@
 # General project-specific ignores
 doxygen/doxygen/*
 build/*
+/dist/
 *.dump
 *.mio0
-*.z64
+# Base ROMs stay local, including alternate byte orders and compressed copies.
+baserom.*
+*.[zZ]64
+*.[nN]64
+*.[vV]64
+*.[rR][oO][mM]
+*.[zZ]64.*
+*.[nN]64.*
+*.[vV]64.*
+*.[rR][oO][mM].*
 *.map
 *.sav
 .assets-local.txt

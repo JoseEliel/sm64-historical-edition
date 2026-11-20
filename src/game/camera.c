@@ -73,8 +73,9 @@ static void update_historical_slide_movement_yaw(s16 marioYaw) {
 
 static void update_historical_slide_camera_input(u16 held, u16 pressed) {
     s32 yaw = sHistoricalSlideYaw;
-    if (held & L_CBUTTONS) yaw -= 0x180;
-    if (held & R_CBUTTONS) yaw += 0x180;
+    const s32 turnSpeed = 0x1F3; // Approximately 30% faster than 0x180.
+    if (held & L_CBUTTONS) yaw -= turnSpeed;
+    if (held & R_CBUTTONS) yaw += turnSpeed;
     sHistoricalSlideYaw = yaw;
     if (pressed & D_CBUTTONS) sHistoricalSlideZoomedOut = !sHistoricalSlideZoomedOut;
     sHistoricalSlideDistance = approach_f32(sHistoricalSlideDistance,

@@ -64,20 +64,22 @@ int main(void) {
     assert(!historical_slide_camera_active());
     split = 1;
 
-    // Held keys orbit 50% faster; three full turns wrap naturally in 512 frames.
+    // 499 angle units per frame is approximately 30% faster than 384.
+    // Several full turns still wrap naturally instead of hitting an angle limit.
     reset_historical_slide_camera();
     update_historical_slide_camera_input(L_CBUTTONS, L_CBUTTONS);
-    assert(sHistoricalSlideYaw == -0x180);
+    assert(sHistoricalSlideYaw == -499);
     for (int i = 0; i < 511; i++)
         update_historical_slide_camera_input(L_CBUTTONS, 0);
-    assert(sHistoricalSlideYaw == 0);
+    assert(sHistoricalSlideYaw == (s16)(-499 * 512));
+    reset_historical_slide_camera();
     for (int i = 0; i < 64; i++)
         update_historical_slide_camera_input(R_CBUTTONS, 0);
-    assert(sHistoricalSlideYaw == 0x6000);
+    assert(sHistoricalSlideYaw == 499 * 64);
     update_historical_slide_camera_input(L_CBUTTONS | R_CBUTTONS, 0);
-    assert(sHistoricalSlideYaw == 0x6000);
+    assert(sHistoricalSlideYaw == 499 * 64);
     update_historical_slide_camera_input(0, 0);
-    assert(sHistoricalSlideYaw == 0x6000);
+    assert(sHistoricalSlideYaw == 499 * 64);
 
     // Down toggles only on a new press, and distance changes without a hard cut.
     update_historical_slide_camera_input(D_CBUTTONS, D_CBUTTONS);

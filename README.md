@@ -19,7 +19,7 @@ The opening Mario title is joined by a colorful **Historical Edition** logo that
 
 ## Build the Mac app
 
-Place a legally obtained US ROM named `baserom.us.z64` in this folder. It is intentionally ignored by Git and must never be uploaded.
+Place a legally obtained US ROM named `baserom.us.z64` in this folder. It is intentionally ignored by Git and must never be uploaded. Alternate `.n64`, `.v64` and `.rom` formats, ROM-named compressed copies, and the entire `dist` folder are also ignored. Keep ROMs, extracted game assets, generated slide images and built apps local.
 
 ```sh
 ./scripts/build_historical_edition.sh
@@ -51,7 +51,7 @@ The app bundle contains its SDL and graphics libraries, so it can be launched di
 
 The sequence follows the informal historical-session proposal: before, development process, shared observation and what followed. Explanations are brief enough to leave most of the session for play and discussion. Historical screenshots/video remain future additions. The recovered map is not identified as the particular early room described in the interviews.
 
-For silent development launches, set `SDL_AUDIODRIVER=dummy` and use a temporary `--savepath` so testing does not alter the course saves. Run `python3 scripts/test_historical_controls.py`, `python3 scripts/test_shared_controls.py`, `python3 scripts/test_historical_slide_camera.py`, `python3 scripts/test_historical_session.py` and `python3 scripts/test_historical_warps.py` for movement, input ownership, camera, session and restart checks. Historical mode keeps the original camera rules even if enhanced camera preferences were saved; the secret-slide variation is explicitly selected by its activity. The slide renderer checks text bounds; the Mac app is also checked visually for navigation, scene entry, gameplay rendering and return to the selected page.
+For silent development launches, set `SDL_AUDIODRIVER=dummy` and use a temporary `--savepath` so testing does not alter the course saves. Run `python3 scripts/test_historical_controls.py`, `python3 scripts/test_shared_controls.py`, `python3 scripts/test_historical_gamepads.py`, `python3 scripts/test_historical_slide_camera.py`, `python3 scripts/test_historical_session.py` and `python3 scripts/test_historical_warps.py` for movement, input ownership, camera, session and restart checks. Historical mode keeps the original camera rules even if enhanced camera preferences were saved; the secret-slide variation is explicitly selected by its activity. The slide renderer checks text bounds; the Mac app is also checked visually for navigation, scene entry, gameplay rendering and return to the selected page.
 
 ## Upstream
 
