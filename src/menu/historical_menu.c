@@ -4,6 +4,9 @@
 #include "game/game_init.h"
 #include "game/main.h"
 #include "game/level_update.h"
+#ifdef BETTERCAMERA
+#include "game/bettercamera.h"
+#endif
 #include "level_table.h"
 #include "sm64.h"
 #include "historical_menu.h"
@@ -119,6 +122,12 @@ s32 historical_update_scene(void) {
 void historical_open_menu(void) {
     sHistoricalMenuVisible = TRUE;
     sMenuButtonsDown = gPlayer1Controller->buttonDown;
+#ifdef BETTERCAMERA
+    // Presentation freezes the scene, so restore its historical camera now.
+    if (gCurrentArea && gCurrentArea->camera) {
+        newcam_update_historical_mode(gCurrentArea->camera);
+    }
+#endif
 }
 void historical_level_ready(void) {
     sSceneWarmup = 20;
@@ -142,6 +151,12 @@ s8 historical_shadow_experiment_enabled(void) {
     return gHistoricalMode && !sHistoricalMenuVisible
         && gCurrLevelNum == sHistoricalSlides[sHistoricalSlide].level
         && sHistoricalSlides[sHistoricalSlide].experiment == HISTORICAL_EXPERIMENT_SHADOW;
+}
+
+s8 historical_modern_controls_enabled(void) {
+    return gHistoricalMode && !sHistoricalMenuVisible
+        && gCurrLevelNum == sHistoricalSlides[sHistoricalSlide].level
+        && sHistoricalSlides[sHistoricalSlide].experiment == HISTORICAL_EXPERIMENT_MODERN;
 }
 
 s8 historical_mario_shadow_hidden(void) {

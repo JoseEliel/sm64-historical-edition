@@ -40,8 +40,10 @@ static SDL_GameController *fixture_open(int i) { return SDL_GameControllerOpen(v
 static SDL_JoystickID fixture_instance(int i) { return SDL_JoystickGetDeviceInstanceID(virtual_index(i)); }
 
 static int split;
+static int modern;
 static OSContPad keyboard_input;
 s8 historical_split_controls_enabled(void) { return split; }
+s8 historical_modern_controls_enabled(void) { return modern; }
 static void noop_init(void) { }
 static void noop_read(OSContPad *pad) { (void)pad; }
 static void fixture_keyboard_read(OSContPad *pad) {
@@ -250,6 +252,97 @@ int main(void) {
     pad = read_pad();
     assert(pad.stick_x == 96 && (pad.button & A_BUTTON));
     assert(controller_sdl_camera_buttons() == 0);
+    // The modern example gives BOTH sticks and buttons to one physical pad.
+    modern = 1;
+    neutral(one); neutral(two);
+    axis(one, SDL_CONTROLLER_AXIS_LEFTX, 16384);
+    axis(one, SDL_CONTROLLER_AXIS_RIGHTX, -24576);
+    button(one, SDL_CONTROLLER_BUTTON_A, 1);
+    pad = read_pad();
+    assert(pad.stick_x == 64 && pad.stick_y == 0);
+    assert(pad.ext_stick_x == -96 && pad.ext_stick_y == 0);
+    assert((pad.button & A_BUTTON) && !(pad.button & (L_CBUTTONS | R_CBUTTONS)));
+
+    // A second pad's stronger movement, camera, and buttons cannot mix with it.
+    axis(two, SDL_CONTROLLER_AXIS_LEFTY, -30000);
+    axis(two, SDL_CONTROLLER_AXIS_RIGHTY, 30000);
+    button(two, SDL_CONTROLLER_BUTTON_X, 1);
+    pad = read_pad();
+    assert(pad.stick_x == 64 && pad.stick_y == 0);
+    assert(pad.ext_stick_x == -96 && pad.ext_stick_y == 0);
+    assert((pad.button & A_BUTTON) && !(pad.button & B_BUTTON));
+
+    // Right-stick-only activity retains ownership just like movement or buttons.
+    neutral(one);
+    axis(one, SDL_CONTROLLER_AXIS_RIGHTY, -24576);
+    pad = read_pad();
+    assert(pad.stick_x == 0 && pad.stick_y == 0 && pad.button == 0);
+    assert(pad.ext_stick_x == 0 && pad.ext_stick_y == 96);
+    assert(!(pad.button & (U_CBUTTONS | D_CBUTTONS)));
+
+    // Releasing the owner lets the next student take over the complete pair.
+    neutral(one);
+    pad = read_pad();
+    assert(pad.stick_x == 0 && pad.stick_y > 100);
+    assert(pad.ext_stick_x == 0 && pad.ext_stick_y < -100);
+    assert((pad.button & B_BUTTON) && !(pad.button & (A_BUTTON | D_CBUTTONS)));
+    neutral(two);
+    button(two, SDL_CONTROLLER_BUTTON_LEFTSHOULDER, 1);
+    button(two, SDL_CONTROLLER_BUTTON_RIGHTSHOULDER, 1);
+    button(two, SDL_CONTROLLER_BUTTON_START, 1);
+    pad = read_pad();
+    assert((pad.button & (L_TRIG | R_TRIG | START_BUTTON)) == (L_TRIG | R_TRIG | START_BUTTON));
+    neutral(two);
+    button(two, SDL_CONTROLLER_BUTTON_LEFTSHOULDER, 1);
+    button(two, SDL_CONTROLLER_BUTTON_X, 1);
+    pad = read_pad();
+    assert((pad.button & (L_TRIG | B_BUTTON)) == (L_TRIG | B_BUTTON));
+
+    // A neutral owner hands off even to the other pad's camera-only input.
+    neutral(two);
+    axis(one, SDL_CONTROLLER_AXIS_RIGHTX, 24576);
+    pad = read_pad();
+    assert(pad.stick_x == 0 && pad.stick_y == 0 && pad.ext_stick_x == 96);
+    assert(pad.button == 0);
+    neutral(one); neutral(two);
+    pad = read_pad();
+    assert(pad.stick_x == 0 && pad.stick_y == 0 && pad.ext_stick_x == 0 && pad.ext_stick_y == 0);
+
+    // Disconnecting the current owner transfers the complete controls together.
+    axis(one, SDL_CONTROLLER_AXIS_LEFTX, 24576);
+    axis(one, SDL_CONTROLLER_AXIS_RIGHTY, -24576);
+    pad = read_pad();
+    assert(pad.stick_x == 96 && pad.ext_stick_y == 96);
+    detach(one);
+    axis(two, SDL_CONTROLLER_AXIS_LEFTY, -16384);
+    axis(two, SDL_CONTROLLER_AXIS_RIGHTX, -24576);
+    button(two, SDL_CONTROLLER_BUTTON_A, 1);
+    pad = read_pad();
+    assert(pad.stick_x == 0 && pad.stick_y == 64 && pad.ext_stick_x == -96 && pad.ext_stick_y == 0);
+    assert(pad.button & A_BUTTON);
+    one = make_pad("Historical test modern reconnected");
+    neutral(one);
+    axis(one, SDL_CONTROLLER_AXIS_LEFTX, 30000);
+    axis(one, SDL_CONTROLLER_AXIS_RIGHTY, 30000);
+    button(one, SDL_CONTROLLER_BUTTON_X, 1);
+    pad = read_pad();
+    assert(pad.stick_x == 0 && pad.stick_y == 64 && pad.ext_stick_x == -96 && pad.ext_stick_y == 0);
+    assert((pad.button & A_BUTTON) && !(pad.button & B_BUTTON));
+    neutral(two);
+    pad = read_pad();
+    assert(pad.stick_x > 100 && pad.stick_y == 0 && pad.ext_stick_y < -100);
+    assert((pad.button & B_BUTTON) && !(pad.button & (A_BUTTON | D_CBUTTONS)));
+
+    // Leaving modern mode restores classic merging and right-stick C buttons.
+    modern = 0;
+    neutral(one); neutral(two);
+    axis(one, SDL_CONTROLLER_AXIS_LEFTX, 24576);
+    button(one, SDL_CONTROLLER_BUTTON_A, 1);
+    axis(two, SDL_CONTROLLER_AXIS_RIGHTY, -24576);
+    button(two, SDL_CONTROLLER_BUTTON_X, 1);
+    pad = read_pad();
+    assert(pad.stick_x == 96 && pad.ext_stick_y == 96);
+    assert((pad.button & (A_BUTTON | B_BUTTON | U_CBUTTONS)) == (A_BUTTON | B_BUTTON | U_CBUTTONS));
     detach(one); detach(two);
     pad = read_pad();
     assert(pad.button == 0 && pad.stick_x == 0 && pad.stick_y == 0);
@@ -257,7 +350,7 @@ int main(void) {
     controller_rumble_stop();
     controller_shutdown();
     SDL_Quit();
-    puts("Passed: two simultaneous SDL gamepads, neutral/strongest-stick handling, Mario/Lakitu isolation, keyboard fallback, stable disconnect/reconnect roles and ordinary-control restoration.");
+    puts("Passed: two simultaneous SDL gamepads, neutral/strongest-stick handling, Mario/Lakitu isolation, keyboard fallback, stable disconnect/reconnect roles, coherent modern-controller ownership/takeover and classic restoration.");
     return 0;
 }
 '''

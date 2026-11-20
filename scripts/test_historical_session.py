@@ -11,6 +11,7 @@ SOURCE = r'''
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
+#include "game/camera.h"
 #include "src/menu/historical_menu.c"
 
 f32 gDefaultSoundArgs[3];
@@ -19,7 +20,15 @@ s16 gCurrSaveFileNum, gCurrActNum, gCurrLevelNum;
 struct WarpTransition gWarpTransition;
 static struct Controller controller;
 struct Controller *gPlayer1Controller = &controller;
-static int resets;
+static int resets, cameraPolicyRefreshes;
+static struct Camera lessonCamera;
+static struct Area lessonArea;
+struct Area *gCurrentArea;
+void newcam_update_historical_mode(struct Camera *camera) {
+    assert(camera == &lessonCamera);
+    assert(!historical_modern_controls_enabled());
+    cameraPolicyRefreshes++;
+}
 static Vec3s preparedPos, preparedAngle;
 
 void play_sound(s32 soundBits, f32 *pos) { (void)soundBits; (void)pos; }
@@ -49,13 +58,16 @@ static s32 play(void) {
 }
 
 int main(void) {
-    assert(HISTORICAL_SLIDE_COUNT == 17);
-    int splitPage = -1, splitCount = 0, shadowPage = -1, tankPage = -1;
+    assert(HISTORICAL_SLIDE_COUNT == 18);
+    lessonArea.camera = &lessonCamera;
+    gCurrentArea = &lessonArea;
+    int splitPage = -1, splitCount = 0, shadowPage = -1, tankPage = -1, modernPage = -1;
     for (int i = 0; i < HISTORICAL_SLIDE_COUNT; i++) {
         present(i);
         assert(!historical_split_controls_enabled());
         assert(!historical_shadow_experiment_enabled());
         assert(!historical_tank_controls_enabled());
+        assert(!historical_modern_controls_enabled());
         assert(strcmp(historical_get_texture(), sHistoricalSlides[i].page) == 0);
         play();
         assert(historical_split_controls_enabled() ==
@@ -63,6 +75,9 @@ int main(void) {
         assert(historical_shadow_experiment_enabled() ==
                (sHistoricalSlides[i].experiment == HISTORICAL_EXPERIMENT_SHADOW));
         assert(historical_tank_controls_enabled() == sHistoricalSlides[i].tankControls);
+        assert(historical_modern_controls_enabled() ==
+               (sHistoricalSlides[i].experiment == HISTORICAL_EXPERIMENT_MODERN));
+        if (historical_modern_controls_enabled()) { assert(modernPage == -1); modernPage = i; }
         if (historical_split_controls_enabled()) { splitPage = i; splitCount++; }
         if (historical_shadow_experiment_enabled()) { assert(shadowPage == -1); shadowPage = i; }
         if (historical_tank_controls_enabled()) { assert(tankPage == -1); tankPage = i; }
@@ -73,9 +88,19 @@ int main(void) {
         assert(!historical_shadow_experiment_enabled());
         assert(!historical_tank_controls_enabled());
         assert(!historical_get_checkpoint(preparedPos, preparedAngle));
+        assert(!historical_modern_controls_enabled());
     }
     assert(splitPage >= 0 && shadowPage >= 0 && tankPage >= 0);
-    assert(splitCount == 2);
+    assert(splitCount == 2 && modernPage == HISTORICAL_SLIDE_COUNT - 1);
+    present(modernPage); play();
+    assert(historical_modern_controls_enabled());
+    assert(historical_get_checkpoint(preparedPos, preparedAngle));
+    assert(preparedPos[0] == -1328 && preparedPos[1] == 260 && preparedPos[2] == 4664);
+    int previousRefreshes = cameraPolicyRefreshes;
+    historical_open_menu(); assert(!historical_modern_controls_enabled());
+    assert(cameraPolicyRefreshes == previousRefreshes + 1);
+    play(); assert(historical_modern_controls_enabled());
+    present(modernPage - 1); play(); assert(!historical_modern_controls_enabled());
     // Both Lakitu pages activate the same role split and prepared slide.
     for (int i = 7; i <= 8; i++) {
         present(i); play();
@@ -141,7 +166,8 @@ int main(void) {
 
     gHistoricalMode = FALSE;
     assert(!historical_get_checkpoint(preparedPos, preparedAngle));
-    assert(!historical_split_controls_enabled() && !historical_mario_shadow_hidden());
+    assert(!historical_split_controls_enabled() && !historical_mario_shadow_hidden()
+           && !historical_modern_controls_enabled());
     puts("Passed: experiment isolation, prepared starts, transition timing, fresh first trial, shadow labels and comparison continuity.");
 }
 '''
@@ -151,7 +177,7 @@ with tempfile.TemporaryDirectory(prefix='sm64-session-') as folder:
     binary = Path(folder)/'session'
     source.write_text(SOURCE)
     subprocess.run([os.environ.get('CC', 'cc'), '-std=c99',
-                    '-D_LANGUAGE_C', '-DVERSION_US', '-DNON_MATCHING', '-DAVOID_UB',
+                    '-D_LANGUAGE_C', '-DVERSION_US', '-DNON_MATCHING', '-DAVOID_UB', '-DBETTERCAMERA',
                     '-Iinclude', '-Isrc', '-I.', '-Ibuild/us_pc',
                     str(source), '-o', str(binary)], cwd=ROOT, check=True)
     subprocess.run([str(binary)], check=True)

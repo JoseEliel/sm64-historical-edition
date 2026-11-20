@@ -26,7 +26,10 @@ enum newcam_flagvalues
 
 };
 
+struct Camera;
 extern void newcam_init_settings(void);
+extern void newcam_update_historical_mode(struct Camera *c);
+extern void newcam_prepare_historical_reset(struct Camera *c);
 extern void newcam_disable(void);
 extern void newcam_diagnostics(void);
 

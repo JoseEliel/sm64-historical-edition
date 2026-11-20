@@ -3128,6 +3128,9 @@ void update_camera(struct Camera *c) {
         gCameraMovementFlags &= ~CAM_MOVE_INIT_CAMERA;
         sStatusFlags |= CAM_FLAG_FRAME_AFTER_CAM_INIT;
     }
+#ifdef BETTERCAMERA
+    newcam_update_historical_mode(c);
+#endif
 
     // Store previous geometry information
     sMarioGeometry.prevFloorHeight = sMarioGeometry.currFloorHeight;
@@ -3328,6 +3331,9 @@ void reset_camera(struct Camera *c) {
     UNUSED struct LinearTransitionPoint *start = &sModeInfo.transitionStart;
     UNUSED struct LinearTransitionPoint *end = &sModeInfo.transitionEnd;
 
+#ifdef BETTERCAMERA
+    newcam_prepare_historical_reset(c);
+#endif
     reset_historical_slide_camera();
     gCamera = c;
     gCameraMovementFlags = 0;

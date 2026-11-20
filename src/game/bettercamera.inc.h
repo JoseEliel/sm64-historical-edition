@@ -10,6 +10,7 @@
 #include "engine/surface_collision.h"
 #include "pc/configfile.h"
 #include "pc/controller/controller_mouse.h"
+#include "menu/historical_menu.h"
 
 #if defined(__MINGW32__) && !defined(__MINGW64_VERSION_MAJOR) 
 //quick and dirty fix for some older MinGW.org mingwrt
@@ -118,6 +119,7 @@ u16 newcam_modeflags;
 
 s16 newcam_saved_mode = -1;
 s16 newcam_saved_defmode = -1;
+static u8 sHistoricalModernCameraActive;
 
 ///This is called at every level initialisation.
 void newcam_init(struct Camera *c, u8 dv) {
@@ -160,8 +162,8 @@ static s16 newcam_clamp(s16 value, s16 min, s16 max) {
 }
 
 void newcam_toggle(bool enabled) {
-    // Historical comparisons use original rules, regardless of saved preferences.
-    if (gCurrDemoInput || gHistoricalMode)
+    // Only the explicitly selected final activity may use the modern camera.
+    if (gCurrDemoInput || (gHistoricalMode && !historical_modern_controls_enabled()))
         enabled = false;
 
     if (enabled && !newcam_active) {
@@ -193,7 +195,67 @@ void newcam_init_settings(void) {
     newcam_analogue     = (s16)configCameraAnalog;
     newcam_degrade      = (f32)configCameraDegrade;
 
-    newcam_toggle(configEnableCamera);
+    if (historical_modern_controls_enabled() && !gCurrDemoInput) {
+        // A repeatable classroom profile, without writing the user's settings.
+        // Full deflection turns 800 yaw / 500 pitch angle units per frame.
+        newcam_sensitivityX = 80;
+        newcam_sensitivityY = 50;
+        newcam_aggression = 0;
+        newcam_panlevel = 0;
+        newcam_invertX = 1;
+        newcam_invertY = 1;
+        newcam_mouse = 0;
+        newcam_analogue = 1;
+        newcam_degrade = 100;
+    }
+    newcam_toggle(configEnableCamera || historical_modern_controls_enabled());
+}
+
+// A page can change without loading a level. Apply the camera policy each frame
+// so entering, presenting and revisiting the castle never depend on a warp.
+void newcam_update_historical_mode(struct Camera *c) {
+    const bool modern = historical_modern_controls_enabled() && !gCurrDemoInput;
+    if (modern && !sHistoricalModernCameraActive) {
+        newcam_toggle(false);
+        newcam_init(c, 0);
+        newcam_yaw_acc = newcam_tilt_acc = 0;
+        newcam_centering = newcam_cstick_down = 0;
+        newcam_yaw_target = newcam_yaw;
+        newcam_pan_x = newcam_pan_z = 0;
+        newcam_turnwait = 0;
+        newcam_framessincec[0] = newcam_framessincec[1] = 0;
+        newcam_stick2[0] = newcam_stick2[1] = 0;
+        newcam_init_settings();
+        sHistoricalModernCameraActive = true;
+    } else if (!modern && sHistoricalModernCameraActive) {
+        sHistoricalModernCameraActive = false;
+        newcam_toggle(false);
+        if (c->mode == CAMERA_MODE_NEWCAM) c->mode = gLakituState.mode;
+        if (c->defMode == CAMERA_MODE_NEWCAM) c->defMode = gLakituState.defMode;
+        newcam_yaw_acc = newcam_tilt_acc = 0;
+        newcam_centering = 0;
+        newcam_init_settings();
+    }
+}
+
+// Never save NEWCAM as the native default when L+B reinitializes this same scene.
+// A new level may already supply native modes; preserve those when it does.
+void newcam_prepare_historical_reset(struct Camera *c) {
+    if (!sHistoricalModernCameraActive && !historical_modern_controls_enabled()) return;
+    if (c->mode == CAMERA_MODE_NEWCAM && newcam_saved_mode != -1)
+        c->mode = newcam_saved_mode;
+    if (c->defMode == CAMERA_MODE_NEWCAM && newcam_saved_defmode != -1)
+        c->defMode = newcam_saved_defmode;
+    newcam_toggle(false);
+    sHistoricalModernCameraActive = false;
+}
+
+static f32 newcam_modern_axis(s8 value) {
+    s16 magnitude = ABS(value);
+    if (magnitude <= 20) return 0;
+    if (magnitude > 80) magnitude = 80;
+    f32 speed = (magnitude - 20) * (100.f / 60.f);
+    return value < 0 ? -speed : speed;
 }
 
 /** Mathematic calculations. This stuffs so basic even *I* understand it lol
@@ -265,6 +327,14 @@ static int ivrt(u8 axis) {
 static void newcam_rotate_button(void) {
     f32 intendedXMag;
     f32 intendedYMag;
+
+    if (historical_modern_controls_enabled()) {
+        // Direct proportional input avoids acceleration left over after release.
+        newcam_yaw_acc = newcam_modern_axis(newcam_stick2[0]);
+        newcam_tilt_acc = newcam_modern_axis(newcam_stick2[1]);
+        if (newcam_yaw_acc || newcam_tilt_acc) newcam_centering = 0;
+        return;
+    }
 
     if ((newcam_modeflags & NC_FLAG_8D || newcam_modeflags & NC_FLAG_4D) && newcam_modeflags & NC_FLAG_XTURN) {
         //8 directional camera rotation input for buttons.
@@ -468,7 +538,7 @@ static void newcam_update_values(void) {
         waterflag = 1;
     }
 
-    if (waterflag && newcam_modeflags & NC_FLAG_XTURN) {
+    if (waterflag && newcam_modeflags & NC_FLAG_XTURN && !historical_modern_controls_enabled()) {
         newcam_yaw = (approach_s16_symmetric(newcam_yaw,-gMarioState->faceAngle[1]-0x4000,(gMarioState->forwardVel*128)));
         if ((signed)gMarioState->forwardVel > 1)
             newcam_tilt = (approach_s16_symmetric(newcam_tilt,(-gMarioState->faceAngle[0]*0.8)+3000,(gMarioState->forwardVel*32)));
@@ -607,6 +677,7 @@ static void newcam_find_fixed(void) {
     u8 i = 0;
     newcam_mode = newcam_intendedmode;
     newcam_modeflags = newcam_mode;
+    if (historical_modern_controls_enabled()) return;
     for (i = 0; i < sizeof(newcam_fixedcam) / sizeof(struct newcam_hardpos); i++) {
         if (newcam_fixedcam[i].newcam_hard_levelID == gCurrLevelNum && newcam_fixedcam[i].newcam_hard_areaID == gCurrAreaIndex) {
             if ((newcam_pos_target[0] > newcam_fixedcam[i].newcam_hard_X1)

@@ -106,6 +106,9 @@ def play_strip(slide, hidden=False):
     if experiment=='split':
         lines=['Mario: controller 1   ·   Lakitu: controller 2 or arrows (left / right / down)',
                'L + B: restart slide   ·   L + R + Start: slides']
+    elif experiment=='modern':
+        lines=['One controller   ·   Left stick: Mario   ·   Right stick: rotate / tilt camera',
+               'L + B: restart route   ·   L + R + Start: slides']
     elif experiment=='shadow':
         state='hidden' if hidden else 'visible'
         lines=[f"Mario's shadow: {state}   ·   L + Z: switch shadow and restart",
@@ -183,7 +186,8 @@ for path in OUT.iterdir():
 # Generated C contains navigation metadata, never the rendered PNG data.
 EXPERIMENTS={None:'HISTORICAL_EXPERIMENT_NONE',
              'split':'HISTORICAL_EXPERIMENT_SPLIT',
-             'shadow':'HISTORICAL_EXPERIMENT_SHADOW'}
+             'shadow':'HISTORICAL_EXPERIMENT_SHADOW',
+             'modern':'HISTORICAL_EXPERIMENT_MODERN'}
 CHECKPOINTS={None:'HISTORICAL_CHECKPOINT_NONE',
              'castle_start':'HISTORICAL_CHECKPOINT_CASTLE_START',
              'secret_slide':'HISTORICAL_CHECKPOINT_SECRET_SLIDE',

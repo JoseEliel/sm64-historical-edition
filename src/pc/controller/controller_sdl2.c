@@ -217,6 +217,8 @@ static void controller_sdl_read(OSContPad *pad) {
     camera_buttons = 0;
     if (!init_ok) return;
     const bool split = historical_split_controls_enabled();
+    const bool modern = !split && historical_modern_controls_enabled();
+    OSContPad modern_inputs[MAX_GAMEPADS] = { 0 };
 
 #ifdef BETTERCAMERA
     if (newcam_mouse == 1 && sCurrPlayMode != 2)
@@ -295,10 +297,12 @@ static void controller_sdl_read(OSContPad *pad) {
         if (ystick == STICK_DOWN) input.stick_y = -128;
         else if (ystick == STICK_UP) input.stick_y = 127;
 
-        if (rightx < -0x4000) input.button |= L_CBUTTONS;
-        if (rightx > 0x4000) input.button |= R_CBUTTONS;
-        if (righty < -0x4000) input.button |= U_CBUTTONS;
-        if (righty > 0x4000) input.button |= D_CBUTTONS;
+        if (!modern) {
+            if (rightx < -0x4000) input.button |= L_CBUTTONS;
+            if (rightx > 0x4000) input.button |= R_CBUTTONS;
+            if (righty < -0x4000) input.button |= U_CBUTTONS;
+            if (righty > 0x4000) input.button |= D_CBUTTONS;
+        }
 
         u32 magnitude_sq = (u32)(leftx * leftx) + (u32)(lefty * lefty);
         if (magnitude_sq > deadzone_sq) {
@@ -311,6 +315,11 @@ static void controller_sdl_read(OSContPad *pad) {
             input.ext_stick_x = rightx / 0x100;
             int stick_y = -righty / 0x100;
             input.ext_stick_y = stick_y == 128 ? 127 : stick_y;
+        }
+
+        if (modern) {
+            modern_inputs[slot] = input;
+            continue;
         }
 
         pad->button |= input.button;
@@ -331,6 +340,30 @@ static void controller_sdl_read(OSContPad *pad) {
             pad->ext_stick_x = input.ext_stick_x;
             pad->ext_stick_y = input.ext_stick_y;
         }
+    }
+    if (modern) {
+        // Both sticks and buttons travel together when a student takes over.
+        // Keep the current owner while active; a stronger competing stick must
+        // never turn this single-player demonstration into split controls.
+        OSContPad *owner = &modern_inputs[active_gamepad];
+        if (!owner->button && !owner->stick_x && !owner->stick_y
+            && !owner->ext_stick_x && !owner->ext_stick_y) {
+            for (int slot = 0; slot < MAX_GAMEPADS; ++slot) {
+                OSContPad *candidate = &modern_inputs[slot];
+                if (candidate->button || candidate->stick_x || candidate->stick_y
+                    || candidate->ext_stick_x || candidate->ext_stick_y) {
+                    next_active = slot;
+                    break;
+                }
+                if (!gamepads[next_active].controller && gamepads[slot].controller) next_active = slot;
+            }
+        }
+        owner = &modern_inputs[next_active];
+        pad->button |= owner->button;
+        pad->stick_x = owner->stick_x;
+        pad->stick_y = owner->stick_y;
+        pad->ext_stick_x = owner->ext_stick_x;
+        pad->ext_stick_y = owner->ext_stick_y;
     }
     if (next_active != active_gamepad) {
         controller_sdl_stop_gamepad(&gamepads[active_gamepad]);
