@@ -1,6 +1,6 @@
 # Super Mario 64: Historical Edition
 
-**Historical Edition** turns *Super Mario 64* into a playable classroom session about movement, cameras and the transition to 3D games.
+**Historical Edition** is a classroom fork of [sm64ex](https://github.com/sm64pc/sm64ex) that turns *Super Mario 64* into a playable session about movement, cameras and the transition to 3D games.
 
 The lesson takes place inside the game. Eighteen short pages appear over live scenes, then give way to shared play, controller passing and discussion. The full session is designed for two 45-minute blocks, with most of that time spent playing and observing rather than reading.
 
@@ -117,9 +117,15 @@ The lesson text, scene choices and historical sources live in `session/lesson.js
 
 See [DEVELOPMENT.md](DEVELOPMENT.md) for the source map, manual build stages, silent launch setup and validation commands.
 
+## AI disclosure
+
+**[AI:W/X (WRITE/EXECUTE)](https://0rwx.com/)** under the 0RWX disclosure framework.
+
+This was an iterative human–AI collaboration. Eliel set the teaching goals, selected and checked the historical material, shaped the lesson, made the design decisions, repeatedly play-tested the activities and directed revisions. OpenAI Codex contributed research support, drafts, code, documentation, builds, tests and troubleshooting. The session design and written content are best described as `W`: human-read, revised and approved. The implementation spans `W` and `X`: key source was inspected and revisions were directed, while some generated code was evaluated mainly through builds and extensive play-testing rather than complete source review. The mixed label records both kinds of involvement.
+
 ## Credits and provenance
 
-This project is based on [sm64ex](https://github.com/sm64pc/sm64ex), itself derived from [sm64-port](https://github.com/sm64-port/sm64-port).
+This repository began as a fork of [sm64ex](https://github.com/sm64pc/sm64ex); its decompilation and PC-port work made this classroom edition possible. `sm64ex` is itself derived from [sm64-port](https://github.com/sm64-port/sm64-port). Historical Edition adds the lesson, prepared scenes, control experiments and classroom interface.
 
 The Athletic scene uses locally imported assets from the pinned [showfloor preservation port](https://github.com/96flashbacks/showfloor/tree/036788323534737d27d2aa4b17f3c8ff08940013/levels/athletic). Those assets are verified during the build and are not stored in this repository. The interface uses Atkinson Hyperlegible Next under the included SIL Open Font License.
 
