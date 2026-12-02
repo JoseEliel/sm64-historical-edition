@@ -95,7 +95,7 @@ sm64config.txt
 !/assets/**/*custom*.bin
 !/assets/**/*custom*/**/*.bin
 
-# macOS bullcrap directory settings file thats autocreated
+# macOS Finder metadata
 .DS_Store
 __pycache__/
 

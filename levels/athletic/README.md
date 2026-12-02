@@ -22,7 +22,7 @@ The geometry, collision and textures come from [showfloor](https://github.com/96
 
 ## Rebuilding
 
-The three recovered asset files stay local and are ignored by Git, following this repository's asset policy. The normal build script runs `scripts/import_athletic_assets.py`, which downloads only these files if missing, verifies their upstream SHA-256 checksums, and converts the textures. Subsequent builds work offline with the verified local files. The Google Drive course source copy includes the local assets.
+The three recovered asset files stay local and are ignored by Git, following this repository's asset policy. The normal build script runs `scripts/import_athletic_assets.py`, which downloads only these files if missing, verifies their upstream SHA-256 checksums, and converts the textures. Subsequent builds work offline with the verified local files.
 
 `provenance.json` records the original checksums of the eight files inspected during adaptation. The scene script, header and geo layout have been adapted; those original hashes do not describe their modified versions.
 
@@ -35,4 +35,4 @@ The three recovered asset files stay local and are ignored by Git, following thi
 
 ## Validation
 
-Built and signed on this Mac. Visually checked chapter entry, textured geometry, walking, jumping, camera movement, classroom reset, return to the chapter menu, and entry into Whomp's Fortress afterwards. Development checks ran with dummy audio and a separate temporary save folder. Model and collision files match the pinned upstream hashes; all 349 vertices, 454 triangles and surface batch counts were checked. The texture conversion preserves the eight arrays as portable byte data.
+The scene has been visually checked for chapter entry, textured geometry, walking, jumping, camera movement, classroom reset, return to the chapter menu, and entry into Whomp's Fortress afterwards. Model and collision files match the pinned upstream hashes; all 349 vertices, 454 triangles and surface batch counts were checked. The texture conversion preserves the eight arrays as portable byte data.
